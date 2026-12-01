@@ -4,34 +4,36 @@ import { get, put, BlobPreconditionFailedError } from "./_kv.js";
 export const TZ = "Europe/Madrid";
 export const monthOf = t => new Date(t).toLocaleString("sv-SE", { timeZone: TZ }).slice(0, 7);
 export const okMonth = m => /^\d{4}-\d{2}$/.test(m || "");
-const pathOf = m => `log/${m}.json`;
+// r = "" (registro de noticias) o "xs" (TikTok y Twitter): cada uno en su propio archivo por mes
+const pathOf = (m, r) => `log${r === "xs" ? "xs" : ""}/${m}.json`;
+export const REG = r => (r === "xs" ? "xs" : "");
 const cache = new Map();
 
-export async function read(m, fresh) {
-  const c = cache.get(m);
+export async function read(m, fresh, r = "") {
+  const ck = r + m, c = cache.get(ck);
   if (!fresh && c && Date.now() - c.at < 5000) return c;
-  const r = await get(pathOf(m), { access: "private", useCache: false, ...(c && c.etag ? { ifNoneMatch: c.etag } : {}) });
+  const g = await get(pathOf(m, r), { access: "private", useCache: false, ...(c && c.etag ? { ifNoneMatch: c.etag } : {}) });
   let n;
-  if (!r) n = { etag: null, rows: [], at: Date.now() };
-  else if (r.statusCode === 304) n = { ...c, at: Date.now() };
-  else n = { etag: String(r.blob.etag).replace(/^W\//, ""), rows: JSON.parse(await new Response(r.stream).text()), at: Date.now() };
-  cache.set(m, n);
+  if (!g) n = { etag: null, rows: [], at: Date.now() };
+  else if (g.statusCode === 304) n = { ...c, at: Date.now() };
+  else n = { etag: String(g.blob.etag).replace(/^W\//, ""), rows: JSON.parse(await new Response(g.stream).text()), at: Date.now() };
+  cache.set(ck, n);
   return n;
 }
 
-export async function write(m, fn) {
+export async function write(m, fn, r = "") {
   for (let i = 0; i < 6; i++) {
-    const c = await read(m, true);
-    if (i) cache.delete(m);
+    const c = await read(m, true, r);
+    if (i) cache.delete(r + m);
     const rows = fn(structuredClone(c.rows));
     if (rows === null) return c;
     try {
-      const r = await put(pathOf(m), JSON.stringify(rows), {
+      const res = await put(pathOf(m, r), JSON.stringify(rows), {
         access: "private", contentType: "application/json", addRandomSuffix: false, cacheControlMaxAge: 60,
         ...(c.etag && i < 4 ? { ifMatch: c.etag } : { allowOverwrite: true })
       });
-      const n = { etag: String(r.etag).replace(/^W\//, ""), rows, at: Date.now() };
-      cache.set(m, n);
+      const n = { etag: String(res.etag).replace(/^W\//, ""), rows, at: Date.now() };
+      cache.set(r + m, n);
       return n;
     } catch (e) {
       if (e instanceof BlobPreconditionFailedError) continue;
@@ -42,13 +44,16 @@ export async function write(m, fn) {
 }
 
 const str = (v, n) => String(v ?? "").trim().slice(0, n);
-export const KINDS = ["Post + historia", "Historia", "Post"];
+export const KINDS = ["Post + historia", "Historia", "Post", "Reel", "Reel hablado", "Reel audio", "Carrusel", "Reel promo"];
+export const NETS = ["TikTok", "Twitter", "TikTok + Twitter"];
 export function clean(r, base = {}) {
   const o = { ...base };
   if ("title" in r) o.title = str(r.title, 300);
   if ("link" in r) o.link = /^https?:\/\//.test(r.link || "") ? str(r.link, 500) : "";
   if ("acc" in r) o.acc = str(r.acc, 60);
-  if ("by" in r) o.by = str(r.by, 40);
+  // una o varias personas: ids separados por comas
+  if ("by" in r) o.by = [...new Set(String(r.by ?? "").split(",").map(x => x.trim()).filter(Boolean))].slice(0, 6).join(",").slice(0, 200);
+  if ("net" in r) o.net = NETS.includes(r.net) ? r.net : NETS[0];
   if ("note" in r) o.note = str(r.note, 300);
   if ("kind" in r) o.kind = KINDS.includes(r.kind) ? r.kind : KINDS[0];
   if ("at" in r) { const t = +r.at; if (t > 1e12 && t < Date.now() + 864e5 * 400) o.at = t; }

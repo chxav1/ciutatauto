@@ -11,10 +11,14 @@ async function api(op){const r=await fetch("/api/state",{method:"POST",headers:{
 let SEED=null,SEEDED=false;try{SEED=JSON.parse(localStorage.getItem("cs_state")||"null")}catch{}
 function apply(j){if(!j||j.same)return;
  if(j.profiles&&!j.profiles.length&&!SEEDED&&SEED&&SEED.profiles&&SEED.profiles.length){SEEDED=true;api({type:"restore",profiles:SEED.profiles,marks:SEED.marks||{}}).catch(()=>{});return}
- try{if(j.profiles&&j.profiles.length)localStorage.setItem("cs_state",JSON.stringify(j))}catch{}STV=j.v;PROFILES=j.profiles||[];MARKS=j.marks||{};renderFeed();refreshMe();refreshMark();if(!$("who").classList.contains("hide"))renderWho()}
+ try{if(j.profiles&&j.profiles.length)localStorage.setItem("cs_state",JSON.stringify(j))}catch{}STV=j.v;PROFILES=j.profiles||[];MARKS=j.marks||{};DISC=j.disc||{};renderFeed();refreshMe();refreshMark();if(!$("who").classList.contains("hide"))renderWho()}
 async function pull(){if(document.hidden)return;try{const r=await fetch("/api/state?t="+Date.now()+(STV?"&v="+encodeURIComponent(STV):""),{cache:"no-store"});if(r.ok)apply(await r.json())}catch{}}
 setInterval(()=>{if(!window.RT_ON)pull()},15000);setInterval(pull,120000);document.addEventListener("rt",e=>{const k=e.detail;if(k=="*"||k.startsWith("state"))pull()});document.addEventListener("visibilitychange",()=>{if(!document.hidden)pull()});
 
+// --- noticias descartadas (compartido) ---
+window.setDisc=async(link,on)=>{const id=idOf(link);if(!id||!ME)return;const prev=DISC[id];
+ if(on)DISC[id]={by:ME,at:Date.now()};else delete DISC[id];renderFeed();toast(tr(on?"Noticia descartada":"Noticia recuperada"));
+ try{await api({type:"discard",id,on,by:ME})}catch(e){if(prev)DISC[id]=prev;else delete DISC[id];renderFeed();toast(e.message)}};
 // --- noticias hechas ---
 window.setMark=async(link,on)=>{const id=idOf(link);if(!id||!ME)return;const prev=MARKS[id];
  if(on)MARKS[id]={by:ME,at:Date.now()};else delete MARKS[id];renderFeed();refreshMark();

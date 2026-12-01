@@ -9,13 +9,13 @@ const STEPS=[
  {t:null,h:["Bienvenido a Ciutat Studio","Benvingut a Ciutat Studio"],p:["Te enseño lo importante en un minuto. Puedes saltar cuando quieras.","T'ensenyo el més important en un minut. Pots saltar quan vulguis."]},
  {t:"#feedBody",h:["Las noticias","Les notícies"],p:["Aquí salen las últimas de laciutat.cat. Elige una y se genera todo.","Aquí surten les últimes de laciutat.cat. Tria'n una i es genera tot."]},
  {t:".cmd",h:["¿No está en la lista?","No és a la llista?"],p:["Pega el enlace del artículo y pulsa Generar.","Enganxa l'enllaç de l'article i prem Generar."]},
- {t:"#fPend",h:["Pendientes","Pendents"],p:["Lo que todavía no ha hecho nadie del equipo.","El que encara no ha fet ningú de l'equip."]},
+ {t:"#fPend",h:["Pendientes y descartadas","Pendents i descartats"],p:["Pendientes: lo que aún no ha hecho nadie. Descartadas: lo que no se va a publicar.","Pendents: el que encara no ha fet ningú. Descartats: el que no es publicarà."]},
  {t:"#res, .stage",pre:openFirst,h:["Post e historia, al momento","Post i història, al moment"],p:["Arrastra la foto para encuadrarla. Con la rueda haces zoom.","Arrossega la foto per enquadrar-la. Amb la roda fas zoom."]},
  {t:"#dlBoth",h:["Descárgalo","Descarrega-ho"],p:["Las dos piezas de un clic, listas para Instagram.","Les dues peces d'un clic, llestes per a Instagram."]},
  {t:"#markBtn",h:["Márcala como hecha","Marca-la com a feta"],p:["El equipo verá que ya está y se apunta sola en el Registro.","L'equip veurà que ja està i s'apunta sola al Registre."]},
  {t:".insp",h:["Retócalo","Retoca-ho"],p:["Titular, cuenta, ubicación, encuadre… Todo se puede ajustar.","Titular, compte, ubicació, enquadrament… Tot es pot ajustar."]},
  {t:"#res2, .quick",h:["El copy","El copy"],p:["Cópialo junto al enlace del sticker y a publicar.","Copia'l amb l'enllaç de l'sticker i a publicar."]},
- {t:"#tabs",h:["Registro y Notas","Registre i Notes"],p:["Registro: todo lo publicado, como un Excel. Notas: tareas y avisos del equipo.","Registre: tot el publicat, com un Excel. Notes: tasques i avisos de l'equip."]},
+ {t:"#tabs",h:["Registro y Tareas","Registre i Tasques"],p:["Registro: lo publicado, como un Excel (noticias y TikTok/Twitter). Tareas: lo pendiente de cada uno y las promos.","Registre: el que s'ha publicat, com un Excel (notícies i TikTok/Twitter). Tasques: el pendent de cadascú i les promos."]},
  {t:"#simpleBtn, #themeBtn",h:["A tu manera","A la teva manera"],p:["Modo simple para ir al grano y modo oscuro para la noche.","Mode simple per anar al gra i mode fosc per a la nit."]},
  {t:"#helpBtn",h:["¿Dudas?","Dubtes?"],p:["Desde aquí vuelves a ver el tutorial cuando quieras.","Des d'aquí tornes a veure el tutorial quan vulguis."]}
 ];

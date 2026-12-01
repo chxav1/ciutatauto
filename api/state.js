@@ -3,7 +3,7 @@ import { get, put, BlobPreconditionFailedError } from "./_kv.js";
 import { addRow, removeAid } from "./_logstore.js";
 
 const PATH = "state.json";
-const EMPTY = { profiles: [], marks: {} };
+const EMPTY = { profiles: [], marks: {}, disc: {} };
 let cache = { etag: null, data: EMPTY, at: 0 };
 
 async function read(fresh) {
@@ -49,6 +49,14 @@ function apply(s, op) {
     if (op.on) d.marks[id] = { by: op.by, at: Date.now() }; else delete d.marks[id];
     const keys = Object.keys(d.marks);
     if (keys.length > 3000) keys.sort((a, b) => d.marks[a].at - d.marks[b].at).slice(0, keys.length - 3000).forEach(k => delete d.marks[k]);
+  } else if (op.type === "discard") {
+    // noticias descartadas (no se van a publicar): compartido por todo el equipo
+    const id = String(Number(op.id));
+    if (!+id) throw new Error("Artículo no válido");
+    d.disc = d.disc || {};
+    if (op.on) d.disc[id] = { by: String(op.by || ""), at: Date.now() }; else delete d.disc[id];
+    const keys = Object.keys(d.disc);
+    if (keys.length > 3000) keys.sort((a, b) => d.disc[a].at - d.disc[b].at).slice(0, keys.length - 3000).forEach(k => delete d.disc[k]);
   } else if (op.type === "restore") {
     // recupera perfiles y hechas guardados en el navegador si la base de datos está vacía
     if (d.profiles.length) return d;
@@ -59,7 +67,7 @@ function apply(s, op) {
   return d;
 }
 
-const out = (c, extra = {}) => Response.json({ v: c.etag, profiles: c.data.profiles, marks: c.data.marks, ...extra }, { headers: { "cache-control": "no-store" } });
+const out = (c, extra = {}) => Response.json({ v: c.etag, profiles: c.data.profiles, marks: c.data.marks, disc: c.data.disc || {}, ...extra }, { headers: { "cache-control": "no-store" } });
 
 export async function GET(request) {
   try {

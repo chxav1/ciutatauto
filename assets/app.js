@@ -2,7 +2,7 @@
 (()=>{const f=window.fetch;window.fetch=async(...a)=>{const r=await f(...a);try{const u=String(a[0]&&a[0].url||a[0]);if(r.status==401&&u.includes("/api/")&&!fetch.rl){fetch.rl=1;location.reload()}}catch{}return r}})();
 
 const GLYPH=`<path d="M45.4446 44.386C44.1123 44.386 43.0117 43.9836 42.2008 43.1211C41.3319 42.2587 40.9264 41.2813 40.9264 40.1314C40.9264 38.924 41.3319 37.9466 42.2008 37.1417C43.0697 36.3368 44.1123 35.9343 45.4446 35.9343C46.7769 35.9343 47.8775 36.3368 48.7464 37.1417C49.5574 37.9466 50.0208 38.924 50.0208 40.1314C50.0208 41.3388 49.6153 42.3162 48.7464 43.1211C47.8775 43.9836 46.7769 44.386 45.4446 44.386ZM42.4904 32.6571L41.0422 11.2115H49.847L48.3989 32.6571H42.4904Z" fill="white"/><path d="M7.09753 27.885C7.09753 17.9384 14.6859 11.2115 23.6644 11.2115C33.2802 11.2115 37.5667 17.3634 38.6094 21.963L31.89 24.0903C31.3686 21.9055 29.3412 18.1684 23.7224 18.1684C19.4358 18.1684 14.57 21.2156 14.57 27.9425C14.57 33.922 19.0303 37.3717 23.7803 37.3717C29.3412 37.3717 31.5424 33.692 32.1796 31.3922L39.0149 33.347C37.9722 37.7166 33.7436 44.501 23.7803 44.501C14.5121 44.386 7.09753 37.8316 7.09753 27.885Z" fill="white"/>`,CIRCLE="M58.4202 28C58.4202 43.4661 45.7922 56 30.2101 56C14.6279 56 2 43.4661 2 28C2 12.5339 14.6279 0 30.2101 0C45.7922 0 58.4202 12.5339 58.4202 28Z";
-const ACC=[["tarragona","Tarragona","#E5007E"],["reus","Reus","#0E6AB3"],["vilaseca","Vila-seca","#CAB22A"],["cambrils","Cambrils","#42C0F0"],["salou","Salou","#333280"],["ebre","Terres de l'Ebre","#E14536"],["lleida","Lleida","#4C9B42"],["girona","Girona","#D89220"],["penedes","Penedès","#6D3F0E"],["garraf","Garraf","#1C8D87"],["catalunyacentral","Catalunya Central","#B57CB1"],["andorra","Andorra",null],["barcelona","Barcelona","#961A7A"],["general","General (@diarilaciutat)","#030406"]];
+const ACC=[["tarragona","Tarragona","#E5007E"],["reus","Reus","#0E6AB3"],["vilaseca","Vila-seca","#CAB22A"],["cambrils","Cambrils","#42C0F0"],["salou","Salou","#333280"],["ebre","Terres de l'Ebre","#E14536"],["amposta","Amposta","#9B7F50"],["lleida","Lleida","#4C9B42"],["girona","Girona","#D89220"],["penedes","Penedès","#6D3F0E"],["garraf","Garraf","#1C8D87"],["catalunyacentral","Catalunya Central","#B57CB1"],["andorra","Andorra",null],["barcelona","Barcelona","#961A7A"],["general","General (@diarilaciutat)","#030406"]];
 const $=id=>document.getElementById(id);
 ACC.forEach(([k,n])=>$("acc").add(new Option(n,k)));
 const SPEC={post:{W:1080,H:1440,bb:1223,bt:896,pcx:81,pt:886,pk:1,lx:132,lct:925,ls:40,tx:86,tb:1028,ts:51,tp:68,tw:975,wr:1059,wct:1363,ws:29,wt:4,ll:912,lt:47.5,ld:120},
@@ -31,12 +31,20 @@ function fitTitle(c,txt,s){const base=s.ts,bp=s.tp,H=2*bp;
  for(let z=base;z>=Math.round(base*.74);z--){c.font=F(z);const l=wrap(c,txt,s.tw);if(l.length<=3){const p=Math.round(bp*z/base*10)/10;return {size:z,pitch:p,lines:l,dy:0}}}
  for(let z=Math.round(base*.74);z>=24;z--){c.font=F(z);const l=wrap(c,txt,s.tw);const p=Math.min(bp*z/base*1.02,H/(l.length-1));if(p>=z*1.08)return {size:z,pitch:p,lines:l}}
  c.font=F(24);const l=wrap(c,txt,s.tw);return {size:24,pitch:H/Math.max(1,l.length-1),lines:l}}
-async function render(kind,cv,opt={}){const acc=curAcc(),s=Object.assign({},SPEC[kind],VAR[acc]?.[kind]),c=cv.getContext("2d"),fx=+$("fx").value;
- const sc=Math.max(s.W/photo.width,s.H/photo.height)*(window.ZOOM||1),w=photo.width*sc,h=photo.height*sc,fy=window.FY??.5;
- const left=Math.min(Math.max(0,fx*w-s.W/2),w-s.W),top=Math.min(Math.max(0,fy*h-s.H/2),h-s.H);
- c.imageSmoothingQuality="high";c.drawImage(photo,-left,-top,w,h);
- let lines,ex=0;const txt=$("title").value.trim();
- if($("fitBig").checked){const ft=fitTitle(c,txt,s),yref=s.tb+(2*s.tp-.53*s.ts)/2;s.ts=ft.size;s.tp=ft.pitch;lines=ft.lines;
+// "foto pequeña": la foto ocupa solo la parte de arriba (hasta la franja) y el resto es un color sólido
+window.photoBox=s=>$("small").checked?{W:s.W,H:s.bt}:{W:s.W,H:s.H};
+let autoBg="#1f2024";const bgColor=()=>$("bgAuto").checked?autoBg:$("bgCol").value;
+async function render(kind,cv,opt={}){const acc=curAcc(),s=Object.assign({},SPEC[kind],VAR[acc]?.[kind]),c=cv.getContext("2d"),fx=+$("fx").value,bx=photoBox(s);
+ const sc=Math.max(bx.W/photo.width,bx.H/photo.height)*(window.ZOOM||1),w=photo.width*sc,h=photo.height*sc,fy=window.FY??.5;
+ const left=Math.min(Math.max(0,fx*w-bx.W/2),w-bx.W),top=Math.min(Math.max(0,fy*h-bx.H/2),h-bx.H);
+ c.imageSmoothingQuality="high";
+ if($("small").checked){c.fillStyle=bgColor();c.fillRect(0,0,s.W,s.H);c.save();c.beginPath();c.rect(0,0,bx.W,bx.H);c.clip();c.drawImage(photo,-left,-top,w,h);c.restore()}
+ else c.drawImage(photo,-left,-top,w,h);
+ let lines,ex=0;const txt=$("title").value.trim(),k=+$("tsz").value/100;
+ if(Math.abs(k-1)>.001){const ts0=s.ts,tp0=s.tp,yref=s.tb+(2*tp0-.53*ts0)/2,cap=2*tp0+.53*ts0;  // tamaño elegido a mano
+  s.ts=Math.round(ts0*k);s.tp=Math.round(tp0*k*10)/10;c.font=F(s.ts);lines=wrap(c,txt,s.tw);const n=lines.length,bh=(n-1)*s.tp+.53*s.ts;
+  ex=Math.max(0,Math.ceil(bh-cap));s.tb=Math.round(yref+ex/2-((n-1)*s.tp-.53*s.ts)/2)}
+ else if($("fitBig").checked){const ft=fitTitle(c,txt,s),yref=s.tb+(2*s.tp-.53*s.ts)/2;s.ts=ft.size;s.tp=ft.pitch;lines=ft.lines;
   s.tb=Math.round(yref-((lines.length-1)*s.tp-.53*s.ts)/2)}  // centro visual igual al de la plantilla con 3 líneas
  else{c.font=F(s.ts);lines=wrap(c,txt,s.tw);ex=(lines.length-3)*s.tp}
  c.fillStyle="rgba(0,0,0,.58)";c.fillRect(0,s.bt-ex,s.W,s.bb-(s.bt-ex));
@@ -49,13 +57,14 @@ async function render(kind,cv,opt={}){const acc=curAcc(),s=Object.assign({},SPEC
  const fr=$("frame").value;if(kind=="story"&&(fr=="si"||(fr=="auto"&&FRAME.includes(acc)))){c.beginPath();c.roundRect(258.5,1640.5,563,127,30);c.fillStyle="#fff";c.fill();c.lineWidth=9;c.strokeStyle="#000";c.stroke()}
  const lg=await logoImg(acc);c.drawImage(lg,s.ll-2*s.ld/56,s.lt,s.ld*59/56,s.ld)}
 const GEN={catalunya:"Catalunya",espanya:"Espanya",mon:"Món",internacional:"Món"};
-const ED={laciutatdetarragona:["tarragona","Tarragona",["Reus","Vila-seca","Cambrils","Salou","Valls","Montblanc","Falset","La Canonja","El Morell","Torredembarra","Altafulla","Constantí","Riudoms","Mont-roig","L'Hospitalet de l'Infant","La Pobla de Mafumet","Vilallonga","La Selva del Camp","Alcover","La Pineda","Creixell","Roda de Berà","Riudecanyes","Botarell","Tarragona"]],
+const ED={laciutatdetarragona:["tarragona","Tarragona",["Reus","Vila-seca","Cambrils","Salou","Valls","Montblanc","Falset","La Canonja","El Morell","Torredembarra","Altafulla","Constantí","Riudoms","Mont-roig del Camp","Mont-roig","Miami Platja","Vandellòs i l'Hospitalet de l'Infant","L'Hospitalet de l'Infant","Vandellòs","Riudoms","Riudecanyes","Riudecols","Botarell","Les Borges del Camp","Alforja","Almoster","Castellvell del Camp","Maspujols","L'Aleixar","Vilanova d'Escornalbou","Montbrió del Camp","Vinyols i els Arcs","Colldejou","Pratdip","Duesaigües","L'Argentera","Vilaplana","La Selva del Camp","Prades","Capafonts","La Febró","Arbolí","La Pobla de Mafumet","Vilallonga","La Selva del Camp","Alcover","La Pineda","Creixell","Roda de Berà","Riudecanyes","Botarell","Tarragona"]],
  "laciutat-terres-de-lebre":["ebre","Terres de l'Ebre",["Tortosa","Amposta","Deltebre","L'Ametlla de Mar","Sant Carles de la Ràpita","Móra d'Ebre","Gandesa"]],
  laciutatdelleida:["lleida","Lleida",["Balaguer","Tàrrega","Mollerussa","Lleida"]],laciutatdegirona:["girona","Girona",["Figueres","Blanes","Lloret de Mar","Olot","Girona"]],
  laciutatdelpenedesgarraf:["penedes","Penedès",["El Vendrell","Calafell","Cunit","Vilafranca del Penedès","Sant Sadurní d'Anoia","Sitges","Vilanova i la Geltrú","Sant Pere de Ribes"]],
  "laciutat-de-catalunya-central":["catalunyacentral","Catalunya Central",["Manresa","Igualada","Solsona","Vic"]],laciutatandorra:["andorra","Andorra",["Andorra la Vella","Escaldes-Engordany","Encamp","La Massana","Ordino","Canillo","Sant Julià de Lòria"]],
  laciutatdebarcelona:["barcelona","Barcelona",["L'Hospitalet de Llobregat","Cornellà de Llobregat","El Prat de Llobregat","Sabadell","Granollers","Badalona","Santa Coloma de Gramenet","Sant Boi de Llobregat","Viladecans","Gavà","Barcelona"]]};
-const ACC_OF_PLACE={"Reus":"reus","Vila-seca":"vilaseca","La Pineda":"vilaseca","Cambrils":"cambrils","Salou":"salou","Sitges":"garraf","Vilanova i la Geltrú":"garraf","Sant Pere de Ribes":"garraf","Balaguer":"lleida","Tremp":"lleida","La Seu d'Urgell":"lleida"};
+const REUS_AREA=["Mont-roig del Camp", "Mont-roig", "Miami Platja", "Vandellòs i l'Hospitalet de l'Infant", "L'Hospitalet de l'Infant", "Vandellòs", "Riudoms", "Riudecanyes", "Riudecols", "Botarell", "Les Borges del Camp", "Alforja", "Almoster", "Castellvell del Camp", "Maspujols", "L'Aleixar", "Vilanova d'Escornalbou", "Montbrió del Camp", "Vinyols i els Arcs", "Colldejou", "Pratdip", "Duesaigües", "L'Argentera", "Vilaplana", "La Selva del Camp", "Prades", "Capafonts", "La Febró", "Arbolí"];
+const ACC_OF_PLACE={"Amposta":"amposta",...Object.fromEntries(REUS_AREA.map(p=>[p,"reus"])),"Reus":"reus","Vila-seca":"vilaseca","La Pineda":"vilaseca","Cambrils":"cambrils","Salou":"salou","Sitges":"garraf","Vilanova i la Geltrú":"garraf","Sant Pere de Ribes":"garraf","Balaguer":"lleida","Tremp":"lleida","La Seu d'Urgell":"lleida"};
 function firstPlace(list,txt){let best=null,bi=1e9;for(const p of list){const m=new RegExp("(^|[^\\p{L}])"+p.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"(?![\\p{L}])","iu").exec(txt);if(m&&m.index<bi){bi=m.index;best=p}}return best}
 function guess(path,title,sub){const seg=path.replace(/^\/(es|ca)\//,"/").split("/").filter(Boolean),root=seg[0]||"",subsec=seg.length>2?seg[1]:"";
  if(GEN[root])return {acc:"general",loc:GEN[root]};
@@ -79,7 +88,7 @@ async function getArticle(u){let url;try{url=new URL(u)}catch{throw new Error("E
  const img=m("og:image")||m("twitter:image")||d.querySelector('link[rel="image_src"]')?.href||[...d.querySelectorAll("article img,main img,figure img")].map(i=>i.getAttribute("data-src")||i.getAttribute("src")).find(s=>s&&/\/uploads\//.test(s))||"";let image="";if(img)try{image=await toDataURL(await viaProxy(new URL(img,url).href,true))}catch(e){}
  return {title,sub,image,url:url.href,path:url.pathname}}
 const tag=s=>"#"+s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]/g,"");
-function copyText(){$("copy").value=`ℹ️  ${$("title").value.trim()}\n\n👉  ${data.sub}\n\n⚫ Continua llegint a l'enllaç de la nostra biografia\n\n${tag($("loc").value)} #noticiescatalunya`}
+function copyText(){$("copy").value=`ℹ️  ${$("title").value.trim()}\n\n👉  ${data.sub}\n\n⚫ Continua llegint a l'enllaç de la nostra biografia\n\n📍${tag($("loc").value)} #noticiesCatalunya`}
 async function draw(){if(!photo)return;await document.fonts.load(F(40));const st=$("mode").value=="story";
  $("wpost").classList.toggle("hide",st);if(!st)await render("post",$("cpost"));await render("story",$("cstory"));copyText();
  $("res").classList.remove("hide");$("empty").classList.add("hide")}
@@ -103,7 +112,19 @@ function focus(img){const W=160,H=Math.round(img.height*W/img.width),c=document.
 function dl(id,n){$(id).toBlob(b=>{const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=`laciutat_${n}_${Date.now()}.jpg`;a.click()},"image/jpeg",.95)}
 function cp(id,b){navigator.clipboard.writeText($(id).value).then(()=>{const o=b.textContent;b.textContent="¡Copiado!";setTimeout(()=>b.textContent=o,1200)})}
 
-async function setPhoto(src){photo=await new Promise((ok,ko)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=ko;i.src=src});autoFx=focus(photo)}
+async function setPhoto(src){photo=await new Promise((ok,ko)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=ko;i.src=src});autoFx=focus(photo);autoBg=bgOf(photo);syncBg()}
+// color de fondo automático: el tono medio de la parte baja de la foto, oscurecido para que el texto blanco se lea bien
+function bgOf(img){try{const W=48,H=Math.max(8,Math.round(img.height*W/img.width)),c=document.createElement("canvas");c.width=W;c.height=H;const x=c.getContext("2d");x.drawImage(img,0,0,W,H);
+ const y0=Math.floor(H*.55),d=x.getImageData(0,y0,W,H-y0).data;let r=0,g=0,b=0,n=0;for(let i=0;i<d.length;i+=4){r+=d[i];g+=d[i+1];b+=d[i+2];n++}r/=n*255;g/=n*255;b/=n*255;
+ const mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2;let h=0,sat=0;if(mx!=mn){const dd=mx-mn;sat=l>.5?dd/(2-mx-mn):dd/(mx+mn);h=mx==r?(g-b)/dd+(g<b?6:0):mx==g?(b-r)/dd+2:(r-g)/dd+4;h/=6}
+ const S=Math.min(.42,sat*.75),L=Math.min(.2,Math.max(.11,l*.38)),q=L<.5?L*(1+S):L+S-L*S,p=2*L-q,f=t=>{t=(t+1)%1;return t<1/6?p+(q-p)*6*t:t<.5?q:t<2/3?p+(q-p)*(2/3-t)*6:p};
+ return"#"+[f(h+1/3),f(h),f(h-1/3)].map(v=>Math.round(v*255).toString(16).padStart(2,"0")).join("")}catch{return"#1f2024"}}
+function syncBg(){if($("bgAuto").checked)$("bgCol").value=autoBg;$("bgHex").textContent=$("bgCol").value.toUpperCase();$("bgRow").classList.toggle("hide",!$("small").checked)}
+$("small").addEventListener("change",()=>{syncBg();draw()});
+$("bgCol").addEventListener("input",()=>{$("bgAuto").checked=false;syncBg();draw()});
+$("bgAuto").addEventListener("change",()=>{syncBg();draw()});
+function syncTsz(){const v=+$("tsz").value;$("tszV").textContent=v==100?"Auto":v+" %"}
+$("tsz").addEventListener("input",()=>{syncTsz();draw()});$("tszReset").onclick=()=>{$("tsz").value=100;syncTsz();draw()};
 $("file").addEventListener("change",async e=>{const f=e.target.files[0];if(!f)return;if(!data)data={title:"",sub:"",url:"",path:""};await setPhoto(await toDataURL(f));$("msg").textContent="";sync();await draw()});
 document.querySelectorAll(".seg button").forEach(b=>b.onclick=()=>{document.querySelectorAll(".seg button").forEach(x=>x.classList.toggle("on",x==b));$("mode").value=b.dataset.v;draw()});
 
@@ -111,7 +132,7 @@ document.querySelectorAll(".seg button").forEach(b=>b.onclick=()=>{document.quer
 const FEED="https://laciutat.cat/uploads/feeds/feed_laciutat_ca.xml";let ITEMS=[],cur=null;
 // Estado compartido del equipo (lo rellena team.js): perfiles y noticias marcadas como hechas
 const idOf=l=>+((String(l).match(/_(\d+)_\d+\.html/)||[])[1]||0);
-let MARKS={},PROFILES=[];const markOf=l=>MARKS[idOf(l)]||null,profOf=id=>PROFILES.find(p=>p.id==id)||null;
+let MARKS={},DISC={},PROFILES=[];const markOf=l=>MARKS[idOf(l)]||null,discOf=l=>DISC[idOf(l)]||null,profOf=id=>PROFILES.find(p=>p.id==id)||null;
 const done={has:l=>!!markOf(l),add:l=>window.setMark&&setMark(l,true),delete:l=>window.setMark&&setMark(l,false)};const saveDone=()=>{};
 function showItems(items){ITEMS=items.filter(x=>x.link);const eds=[...new Set(ITEMS.map(x=>x.cats[0]).filter(Boolean))].sort();
   const s=$("ed"),v=s.value;s.length=1;eds.forEach(e=>s.add(new Option(e,e)));s.value=v;renderFeed()}
@@ -127,20 +148,26 @@ const imgURL=u=>u?"https://images.weserv.nl/?w=140&h=140&fit=cover&url="+encodeU
 const esc=s=>(s||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 function ago(d){const m=Math.round((Date.now()-new Date(d))/6e4);return m<1?"ahora":m<60?m+" min":m<1440?Math.floor(m/60)+" h":new Date(d).toLocaleDateString("es-ES")}
 function renderFeed(){const ed=$("ed").value,L=ITEMS.filter(x=>!ed||x.cats[0]==ed);
- $("feed").innerHTML=L.map((x,i)=>`<div class="it${done.has(x.link)?" done":""}${cur==x.link?" cur":""}" data-l="${esc(x.link)}"${(()=>{const m=markOf(x.link),p=m&&profOf(m.by);return p?` style="--c:${p.color}"`:""})()}>
+ $("feed").innerHTML=L.map((x,i)=>`<div class="it${done.has(x.link)?" done":""}${discOf(x.link)?" disc":""}${cur==x.link?" cur":""}" data-l="${esc(x.link)}"${(()=>{const m=markOf(x.link),p=m&&profOf(m.by);return p?` style="--c:${p.color}"`:""})()}>
   <img loading="lazy" src="${imgURL(x.img)}" alt="">
   <div class="tx"><div class="tl">${esc(x.title)}</div><div class="mt">${ago(x.date)} · ${esc(accLabel(x))}</div></div>${statusHTML(x)}</div>`).join("")||'<p class="mut">Sin artículos</p>'}
-function statusHTML(x){const m=markOf(x.link),p=m&&profOf(m.by);
+const DCI='<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>',UNDO='<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>';
+const TR=s=>typeof tr=="function"?tr(s):s;
+function statusHTML(x){if(discOf(x.link))return `<span class="itb"><button class="dc on" aria-label="${TR("Recuperar")}" data-tip="${TR("Recuperar")}">${UNDO}</button></span>`;
+ return `<span class="itb"><button class="dc" aria-label="${TR("Descartar")}" data-tip="${TR("Descartar")}">${DCI}</button>${statusHTML0(x)}</span>`}
+function statusHTML0(x){const m=markOf(x.link),p=m&&profOf(m.by);
  if(m)return `<button class="who" style="--c:${p?p.color:"#9a95a0"}" data-tip="${esc((p?p.name:"?"))}" aria-label="Hecha por ${esc(p?p.name:"?")}. Pulsa para desmarcar">${esc((p?p.name:"?").trim().charAt(0).toUpperCase())}</button>`;
  return `<button class="mk" aria-label="Marcar como hecha" data-tip="Marcar como hecha"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></button>`}
 $("feed").addEventListener("click",async e=>{const it=e.target.closest(".it");if(!it)return;const l=it.dataset.l;
+ if(e.target.closest(".dc")){window.setDisc&&setDisc(l,!discOf(l));return}
  if(e.target.closest(".mk")){done.add(l);return}if(e.target.closest(".who")){done.delete(l);return}
  await pick(ITEMS.find(x=>x.link==l))});
-const SUBACC={"Reus":"reus","Cambrils":"cambrils","Salou":"salou","Vila-seca":"vilaseca","La Seu d'Urgell":"lleida","Pirineus":"lleida","Tremp":"lleida","Vilanova i la Geltrú":"garraf","Sitges":"garraf","Sant Pere de Ribes":"garraf","Garraf":"garraf"};
+const SUBACC={...Object.fromEntries(REUS_AREA.map(p=>[p,"reus"])),"Baix Camp":"reus","Amposta":"amposta","Reus":"reus","Cambrils":"cambrils","Salou":"salou","Vila-seca":"vilaseca","La Seu d'Urgell":"lleida","Pirineus":"lleida","Tremp":"lleida","Vilanova i la Geltrú":"garraf","Sitges":"garraf","Sant Pere de Ribes":"garraf","Garraf":"garraf"};
 const NOTPLACE=/^(La Ciutat|Opinió|Política|Cultura|Entrevistes|Catalunya|Espanya|Món|Baix |Alt |Tarragonès|Regió|Parroquies|Nacional|Costa Brava|Penedès|Catalunya Central)/;
 function autoOf(x){const path=new URL(x.link).pathname;let g=guess(path,x.title,x.sub);
  const top=x.cats[0]||"";if(/^(Catalunya|Espanya|Món)$/.test(top))g={acc:"general",loc:top};
  else{const sub=x.cats.find((c,i)=>i>0&&!NOTPLACE.test(c));if(sub&&/^La Ciutat/.test(top)){g.loc=sub;if(SUBACC[sub])g.acc=SUBACC[sub]}}
+ if(g.acc=="tarragona"&&x.cats.includes("Baix Camp"))g.acc="reus";
  if(g.acc=="general"&&!/^(Catalunya|Espanya|Món)$/.test(top)){const ed=x.cats.find(c=>EDN[c]);if(ed){g.acc=EDN[ed];g.loc=(ACC.find(a=>a[0]==g.acc)||[])[1]||g.loc}}return g}
 const EDN={"La Ciutat de Tarragona":"tarragona","La Ciutat de Barcelona":"barcelona","La Ciutat de Lleida":"lleida","La Ciutat de Girona":"girona","La Ciutat del Penedès-Garraf":"penedes","La Ciutat de les Terres de l'Ebre":"ebre","La Ciutat de Catalunya Central":"catalunyacentral","La Ciutat d'Andorra":"andorra"};
 // nombre corto de la cuenta para la lista (p. ej. L'Hospitalet -> Barcelona)
@@ -149,7 +176,8 @@ const EDLBL={laciutatdetarragona:"Tarragona",laciutatdebarcelona:"Barcelona",lac
 function accLabel(x){try{const seg=new URL(x.link).pathname.split("/").filter(s=>s&&s!="es")[0]||"";return EDLBL[seg]||seg.replace(/^laciutat-?(de-?|del-?|d-?)?/,"").replace(/-/g," ").replace(/^./,c=>c.toUpperCase())}catch{return ""}}
 // cada publicación empieza con la configuración por defecto
 function resetCfg(){$("locAuto").checked=true;$("fxAuto").checked=true;$("acc").value="auto";$("fitBig").checked=true;$("anim").checked=true;$("arrowChk").checked=true;
- $("frame").value="auto";document.querySelectorAll("#frameSeg button").forEach(b=>b.classList.toggle("on",b.dataset.v=="auto"));$("file").value=""}
+ $("frame").value="auto";document.querySelectorAll("#frameSeg button").forEach(b=>b.classList.toggle("on",b.dataset.v=="auto"));$("file").value="";
+ $("small").checked=false;$("bgAuto").checked=true;$("tsz").value=100;syncTsz();syncBg()}
 async function pick(x){cur=x.link;resetCfg();renderFeed();$("url").value=x.link;$("msg").textContent="";
  const path=new URL(x.link).pathname;auto=autoOf(x);
  data={title:x.title,sub:x.sub,url:x.link,path};$("title").value=x.title;$("link").value=x.link;

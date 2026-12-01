@@ -10,7 +10,7 @@ const _sp=setPhoto;setPhoto=async src=>{window.FY=.5;window.ZOOM=1;$("zoom").val
 
 // ---------- arrastrar / zoom sobre post e historia ----------
 const pts=new Map();let start=null;
-function geo(cv){const k=cv.id=="cpost"?"post":"story",s=SPEC[k],sc=Math.max(s.W/photo.width,s.H/photo.height)*ZOOM;return{s,w:photo.width*sc,h:photo.height*sc,r:cv.getBoundingClientRect()}}
+function geo(cv){const k=cv.id=="cpost"?"post":"story",s=SPEC[k],b=photoBox(s),sc=Math.max(b.W/photo.width,b.H/photo.height)*ZOOM;return{s,w:photo.width*sc,h:photo.height*sc,r:cv.getBoundingClientRect()}}
 for(const id of["cpost","cstory"]){const cv=$(id);cv.classList.add("dragcv");
  cv.addEventListener("pointerdown",e=>{if(!photo)return;cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
   start={fx:+$("fx").value,fy:FY,z:ZOOM,pts:new Map(pts),cv};cv.classList.add("grab")});
@@ -31,15 +31,19 @@ function reset(){window.FY=.5;window.ZOOM=1;$("zoom").value=1;$("fxAuto").checke
 $("fxReset").onclick=reset;
 
 // ---------- pendientes ----------
-let pend=false;
+let pend=false,fmode="all";
 const today=d=>{const a=new Date(d),b=new Date();return a.getFullYear()==b.getFullYear()&&a.getMonth()==b.getMonth()&&a.getDate()==b.getDate()};
-const isPend=l=>{const x=ITEMS.find(i=>i.link==l);return x&&!markOf(l)&&today(x.date)};
-const _rf=renderFeed;renderFeed=(...a)=>{_rf(...a);if(window.prefetchTop)prefetchTop();const n=ITEMS.filter(x=>!markOf(x.link)&&today(x.date)).length;$("pendN").textContent=n||"";
- const its=[...document.querySelectorAll("#feed .it")];let vis=0;its.forEach(el=>{const h=pend&&!isPend(el.dataset.l);el.classList.toggle("fhide",h);if(!h&&el.style.display!="none")vis++});
- let em=$("feed").querySelector(".pend-empty");if(pend&&!vis){if(!em){em=document.createElement("p");em.className="mut pend-empty";$("feed").appendChild(em)}em.textContent=tr("No queda ninguna noticia pendiente de hoy.")}else if(em)em.remove()};
-function setPend(v){pend=v;[...$("fPend").children].forEach(b=>b.classList.toggle("on",(b.dataset.v=="pend")==pend));try{localStorage.setItem("cs_pend",pend?"1":"")}catch{}renderFeed()}
-$("fPend").onclick=e=>{const b=e.target.closest("button");if(b)setPend(b.dataset.v=="pend")};
-try{if(localStorage.getItem("cs_pend"))setTimeout(()=>setPend(true),0)}catch{}
+// filtro de la lista: Todas (sin las descartadas) · Pendientes (de hoy, ni hechas ni descartadas) · Descartadas
+const isPend=l=>{const x=ITEMS.find(i=>i.link==l);return x&&!markOf(l)&&!discOf(l)&&today(x.date)};
+const showIn=l=>fmode=="disc"?!!discOf(l):fmode=="pend"?isPend(l):!discOf(l);
+const _rf=renderFeed;renderFeed=(...a)=>{_rf(...a);if(window.prefetchTop)prefetchTop();const n=ITEMS.filter(x=>isPend(x.link)).length;$("pendN").textContent=n||"";
+ const nd=ITEMS.filter(x=>discOf(x.link)).length;$("discN").textContent=nd||"";
+ const its=[...document.querySelectorAll("#feed .it")];let vis=0;its.forEach(el=>{const h=!showIn(el.dataset.l);el.classList.toggle("fhide",h);if(!h&&el.style.display!="none")vis++});
+ let em=$("feed").querySelector(".pend-empty");if(fmode!="all"&&!vis){if(!em){em=document.createElement("p");em.className="mut pend-empty";$("feed").appendChild(em)}em.textContent=tr(fmode=="disc"?"No hay noticias descartadas.":"No queda ninguna noticia pendiente de hoy.")}else if(em)em.remove()};
+function setMode(v){fmode=v;pend=v=="pend";[...$("fPend").children].forEach(b=>b.classList.toggle("on",b.dataset.v==v));try{localStorage.setItem("cs_pend",v=="all"?"":v)}catch{}renderFeed()}
+const setPend=v=>setMode(v?"pend":"all");
+$("fPend").onclick=e=>{const b=e.target.closest("button");if(b)setMode(b.dataset.v)};
+try{const v=localStorage.getItem("cs_pend");if(v)setTimeout(()=>setMode(v=="1"?"pend":v),0)}catch{}
 
 // ---------- precarga de fotos para que abrir una noticia sea instantáneo ----------
 const IMG=new Map();
