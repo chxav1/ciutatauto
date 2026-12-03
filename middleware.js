@@ -46,7 +46,6 @@ footer{position:fixed;bottom:22px;left:0;right:0;text-align:center;font-size:12p
 const html = (s, status = 200) => new Response(s, { status, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
 
 export default async function middleware(req) {
-  if (new URL(req.url).pathname === "/api/subs-check") return next(); // TEMPORAL: prueba de transcripción (solo en pruebas)
   const url = new URL(req.url);
   const ck = (req.headers.get("cookie") || "").split(/;\s*/).find(c => c.startsWith(COOKIE + "="));
   if (ck && ck.slice(COOKIE.length + 1) === TOK) return next();

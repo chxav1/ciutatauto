@@ -39,7 +39,7 @@ async function viaGateway(audio, request) {
   const j = await r.json().catch(() => ({}));
   if (!r.ok) {
     const msg = j?.error?.message || j?.message || `Error ${r.status}`;
-    if (r.status === 402 || /credit|quota|balance/i.test(msg)) throw new Error("Se ha acabado el crédito gratuito de transcripción de este mes. (" + msg + ")");
+    if (r.status === 402 || /credit|quota|balance/i.test(msg)) throw new Error("Se ha acabado el crédito gratuito de transcripción de este mes.");
     throw new Error("Transcripción: " + msg);
   }
   const segs = (j.segments || []).map(x => ({ w: String(x.text ?? ""), s: +x.startSecond || 0, e: +x.endSecond || 0 })).filter(x => x.w.trim());
