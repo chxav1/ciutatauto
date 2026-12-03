@@ -95,6 +95,7 @@ async function run(file){if(busy)return;if(!READY){toast(L("Falta conectar el se
 // palabras con su puntuación: Whisper da tiempos por palabra (sin puntuación) y el texto por frases (con puntuación)
 function align(j,off){const segs=(j.segments||[]).filter(s=>!(s.ns>.6&&s.t.trim().split(/\s+/).length<8)&&!HALLU.test(s.t));
  const ws=(j.words||[]).map(w=>({t:String(w.w).trim(),s:w.s,e:w.e})).filter(w=>w.t),out=[];
+ if(ws.length&&!segs.length)return ws.filter(w=>!HALLU.test(w.t)).map(w=>({t:w.t,s:off+w.s,e:off+w.e}));
  if(!ws.length){segs.forEach(s=>{const tk=s.t.trim().split(/\s+/),d=(s.e-s.s)/Math.max(1,tk.length);tk.forEach((t,i)=>out.push({t,s:off+s.s+i*d,e:off+s.s+(i+1)*d}))});return out}
  const used=new Set();
  for(const s of segs){const sw=ws.filter((w,i)=>!used.has(i)&&w.s>=s.s-.25&&w.s<s.e+.05),idx=sw.map(w=>ws.indexOf(w));idx.forEach(i=>used.add(i));
