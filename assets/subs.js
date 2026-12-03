@@ -13,17 +13,21 @@ const ts=(t,sep=",")=>{t=Math.max(0,t);const h=Math.floor(t/3600),m=Math.floor(t
 const short=t=>{const m=Math.floor(t/60),s=(t%60).toFixed(1);return `${m}:${s.padStart(4,"0")}`};
 
 function build(){if(built==LANG&&v().firstChild)return;built=LANG;
- v().innerHTML=`<div class="sb-bar"><div><h2>${L("Subtítulos","Subtítols")}</h2><p class="hint">${L("Sube un vídeo o un audio y te doy el .srt en catalán para CapCut.","Puja un vídeo o un àudio i et dono el .srt en català per a CapCut.")}</p></div>
-  <button type="button" class="btn line" id="sbGlBtn">${L("Palabras del equipo","Paraules de l'equip")}</button></div>
- <div class="sb-gl hide" id="sbGl"><p class="hint">${L("Nombres y palabras que deben salir bien escritos (pueblos, personas, marcas…). Una por línea.","Noms i paraules que han de sortir ben escrits (pobles, persones, marques…). Una per línia.")}</p>
+ v().innerHTML=`<div class="sb-gl hide" id="sbGl"><p class="hint">${L("Nombres y palabras que deben salir bien escritos (pueblos, personas, marcas…). Una por línea.","Noms i paraules que han de sortir ben escrits (pobles, persones, marques…). Una per línia.")}</p>
   <textarea id="sbGlT" rows="5" spellcheck="false"></textarea><div class="sb-glb"><span class="hint" id="sbGlN"></span><button type="button" class="btn pri" id="sbGlSave">${L("Guardar","Desar")}</button></div></div>
  <div id="sbNoKey" class="sb-warn hide">${L("Falta conectar el servicio de transcripción. Avisa a Xavi.","Falta connectar el servei de transcripció. Avisa en Xavi.")}</div>
- <label class="sb-drop" id="sbDrop"><input type="file" id="sbFile" accept="video/*,audio/*" hidden>
-  <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
-  <b>${L("Arrastra aquí el vídeo o el audio","Arrossega aquí el vídeo o l'àudio")}</b><span>${L("o pulsa para elegirlo · MP4, MOV, MP3, WAV, M4A…","o clica per triar-lo · MP4, MOV, MP3, WAV, M4A…")}</span></label>
+ <div class="sb-drop" id="sbDrop"><label class="sb-hero"><input type="file" id="sbFile" accept="video/*,audio/*" hidden>
+  <span class="sb-stage" aria-hidden="true"><span class="sb-phone"><span class="sb-blob"></span><span class="sb-say" id="sbSay"></span></span></span>
+  <span class="sb-hc"><h2>${L("Subtítulos en catalán, sin salir de aquí","Subtítols en català, sense sortir d'aquí")}</h2>
+   <span class="sb-lead">${L("Sube el vídeo, repasa el texto y descarga el .srt para CapCut.","Puja el vídeo, repassa el text i descarrega el .srt per a CapCut.")}</span>
+   <span class="btn pri sb-cta"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>${L("Elegir vídeo o audio","Triar vídeo o àudio")}</span>
+   <small class="sb-fmt">${L("o arrástralo aquí · MP4, MOV, MP3, WAV, M4A…","o arrossega'l aquí · MP4, MOV, MP3, WAV, M4A…")}</small>
+   <ol class="sb-steps"><li><i>1</i>${L("Sube","Puja")}</li><li><i>2</i>${L("Repasa","Repassa")}</li><li><i>3</i>${L("Descarga el .srt","Descarrega el .srt")}</li></ol></span></label>
+  <button type="button" class="sb-glb2" id="sbGlBtn"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5V5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2Z"/><path d="M8 7h7"/></svg>${L("Palabras del equipo","Paraules de l'equip")}</button></div>
  <div class="sb-hist" id="sbHist"></div>
- <div class="sb-prog hide" id="sbProg"><div class="sb-pl"><b id="sbStep"></b><span id="sbFn"></span></div><div class="sb-bar2"><i id="sbBarI"></i></div></div>
+ <div class="sb-prog hide" id="sbProg"><div class="sb-wave" aria-hidden="true">${"<i></i>".repeat(32)}</div><div class="sb-pl"><b id="sbStep"></b><span id="sbFn"></span></div><div class="sb-bar2"><i id="sbBarI"></i></div></div>
  <div class="sb-res hide" id="sbRes">
+ <div class="sb-top"><button type="button" class="sb-back" id="sbBack"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>${L("Historial","Historial")}</button><b class="sb-name" id="sbName"></b></div>
   <div class="sb-left"><div class="sb-vid" id="sbVidW"><div class="sb-pvl"><span>${L("Vista previa","Previsualització")}</span><button type="button" class="lnk" id="sbAddVid">${L("Cambiar vídeo","Canviar vídeo")}</button></div>
    <div class="sb-frame"><video id="sbVid" playsinline controls></video><div class="sb-nov" id="sbNoVid"><p>${L("Este archivo viene del historial. Añade el vídeo para verlo con los subtítulos.","Aquest fitxer ve de l'historial. Afegeix el vídeo per veure'l amb els subtítols.")}</p><button type="button" class="btn line" id="sbAddVid2">${L("Añadir el vídeo","Afegir el vídeo")}</button></div><div class="sb-cap" id="sbCap"></div></div>
    <input type="file" id="sbVidFile" accept="video/*,audio/*" hidden></div>
@@ -62,7 +66,8 @@ function wire(){
  $("sbCpl").oninput=e=>setOpt("cpl",+e.target.value);
  $("sbNoDot").onchange=e=>{OPT.noDot=e.target.checked;saveOpt();drawList();demo()};
  $("sbUp").onchange=e=>{OPT.upper=e.target.checked;saveOpt();drawList();demo()};
- $("sbNew").onclick=()=>{reset();$("sbFile").click()};
+ $("sbNew").onclick=()=>{flush();reset();$("sbFile").click()};
+ $("sbBack").onclick=()=>{flush();reset();scrollTo({top:0,behavior:"smooth"})};
  $("sbDl").onclick=download;
  $("sbCopy").onclick=()=>{navigator.clipboard.writeText(CUES.map(c=>c.text).join(" ").replace(/\s+/g," ").trim()).then(()=>toast(L("Texto copiado","Text copiat")),()=>{})};
  $("sbList").addEventListener("input",e=>{const i=e.target.closest("[data-i]");if(!i)return;CUES[+i.dataset.i].text=e.target.value;edited=true;saveSoon()});
@@ -82,16 +87,17 @@ function reset(){FILE=null;WORDS=[];CUES=[];edited=false;CUR=null;NAME="";FAKE=-
 // --- historial (3 días, compartido por el equipo) ---
 async function hpost(op){const r=await fetch("/api/subshist",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(op)});const j=await r.json().catch(()=>({error:"Error"}));if(!r.ok)throw new Error(j.error||"Error");return j}
 const ago=t=>{const m=Math.round((Date.now()-t)/6e4);if(m<1)return L("ahora","ara");if(m<60)return L(`hace ${m} min`,`fa ${m} min`);const h=Math.round(m/60);if(h<24)return L(`hace ${h} h`,`fa ${h} h`);const d=Math.round(h/24);return L(`hace ${d} d`,`fa ${d} d`)};
-const left=t=>{const h=Math.max(0,Math.ceil((t+3*864e5-Date.now())/36e5));return h>=24?L(`se borra en ${Math.ceil(h/24)} d`,`s'esborra en ${Math.ceil(h/24)} d`):L(`se borra en ${h} h`,`s'esborra en ${h} h`)};
+const left=t=>{const h=Math.max(1,Math.ceil((t+864e5-Date.now())/36e5));return L(`se borra en ${h} h`,`s'esborra en ${h} h`)};
 const mmss=s=>`${Math.floor(s/60)}:${String(Math.round(s%60)).padStart(2,"0")}`;
 async function loadHist(){try{const j=await (await fetch("/api/subshist",{cache:"no-store"})).json();const it=j.items||[];
- $("sbHist").innerHTML=it.length?`<div class="sb-hh"><b>${L("Historial","Historial")}</b><span>${L("Se guarda 3 días y luego se borra solo","Es guarda 3 dies i després s'esborra sol")}</span></div><div class="sb-hl">${it.map(x=>{const p=profOf(x.by);
-  return `<div class="sb-hi" data-hid="${esc(x.id)}" data-name="${esc(x.name)}" role="button" tabindex="0"><span class="sb-hic"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="3"/><path d="M10.5 10.2a2.2 2.2 0 1 0 0 3.6M17 10.2a2.2 2.2 0 1 0 0 3.6"/></svg></span>
-  <span class="sb-hn"><b>${esc(x.name)}</b><small>${p?esc(p.name)+" · ":""}${ago(x.at)} · ${mmss(x.dur||0)} · ${x.n} ${L("frases","frases")}</small></span><span class="sb-hleft">${left(x.at)}</span><button type="button" class="sb-hdel" aria-label="${L("Borrar","Esborrar")}">×</button></div>`}).join("")}</div>`:""}catch{}}
+ $("sbHist").innerHTML=it.length?`<div class="sb-hh"><h3>${L("Historial","Historial")}</h3><span>${L("Se guarda 24 h y luego se borra solo","Es guarda 24 h i després s'esborra sol")}</span></div><div class="sb-hg">${it.map(x=>{const p=profOf(x.by);
+  return `<div class="sb-hi" data-hid="${esc(x.id)}" data-name="${esc(x.name)}" role="button" tabindex="0"><span class="sb-hth"><span class="sb-hcap">${esc(x.first||"…")}</span><button type="button" class="sb-hdel" aria-label="${L("Borrar","Esborrar")}">×</button><span class="sb-hdur">${mmss(x.dur||0)}</span></span>
+  <span class="sb-hn"><b>${esc(x.name)}</b><small>${p?esc(p.name)+" · ":""}${ago(x.at)} · ${x.n} ${L("frases","frases")}</small></span><span class="sb-hleft"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>${left(x.at)}</span></div>`}).join("")}</div>`:""}catch{}}
 async function openHist(id){try{const r=await fetch("/api/subshist?id="+encodeURIComponent(id),{cache:"no-store"});const j=await r.json();if(!r.ok)throw new Error(j.error);
  reset();CUR=j.id;NAME=j.name;DUR=j.dur;WORDS=j.words||[];if(j.opt&&j.opt.cpl){OPT.cpl=j.opt.cpl;OPT.lines=j.opt.lines||OPT.lines;syncOpt()}
  if(j.cues&&j.cues.length){CUES=j.cues;edited=true;drawList();demo()}else rebuild();$("sbDrop").classList.add("hide");$("sbHist").classList.add("hide");show()}catch(e){toast(e.message)}}
-function saveSoon(){if(!CUR)return;clearTimeout(svT);svT=setTimeout(()=>hpost({type:"update",id:CUR,cues:CUES,opt:{cpl:OPT.cpl,lines:OPT.lines}}).catch(()=>{}),900)}
+let svF=null;function saveSoon(){if(!CUR)return;clearTimeout(svT);const op={type:"update",id:CUR,cues:CUES,opt:{cpl:OPT.cpl,lines:OPT.lines}};svF=()=>{svF=null;return hpost(op).catch(()=>{})};svT=setTimeout(svF,900)}
+function flush(){clearTimeout(svT);if(svF)svF()}
 const step=(t,p)=>{$("sbStep").textContent=t;$("sbBarI").style.width=Math.round(p*100)+"%"};
 
 // --- audio: decodificar, pasar a 16 kHz mono y trocear por silencios (máx. ~2 min por trozo) ---
@@ -111,7 +117,7 @@ function wav(pcm,a,b){const n=b-a,buf=new ArrayBuffer(44+n*2),d=new DataView(buf
 const FN=/^(de|del|dels|la|les|el|els|l'|d'|i|a|al|als|en|amb|per|que|un|una|uns|unes|us|ens|es|se|s'|hi|ho|o|ni|com|si|no|més|molt|tot|seu|seva|aquest|aquesta)$/i;
 const HALLU=/amara\.org|subt[ií]tols? (realitzats|fets)|subtitulad[oa]s? por|www\.|\.com\b/i;
 async function run(file){if(busy)return;if(!READY){toast(L("Falta conectar el servicio de transcripción","Falta connectar el servei de transcripció"));return}
- busy=true;reset();FILE=file;$("sbDrop").classList.add("hide");$("sbHist").classList.add("hide");$("sbProg").classList.remove("hide");$("sbFn").textContent=file.name;
+ busy=true;reset();FILE=file;$("sbDrop").classList.add("hide");$("sbHist").classList.add("hide");$("sbGl").classList.add("hide");$("sbProg").classList.remove("hide");$("sbFn").textContent=file.name;
  try{step(L("Sacando el audio…","Traient l'àudio…"),.04);
   let pcm;try{pcm=await pcmOf(file)}catch{throw new Error(L("No he podido leer el audio de este archivo. Prueba con MP4, MOV o MP3.","No he pogut llegir l'àudio d'aquest fitxer. Prova amb MP4, MOV o MP3."))}
   if(pcm.length<16000*.5)throw new Error(L("El audio es demasiado corto","L'àudio és massa curt"));
@@ -168,7 +174,7 @@ function lines(x){const w=x.split(/\s+/).filter(Boolean),c=OPT.cpl;if(x.length<=
 function fmt(t){let x=t.trim().replace(/\s+/g," ");if(OPT.noDot)x=x.replace(/[.]+$/,"").replace(/\s*[,;:]$/,"");if(OPT.upper)x=x.toLocaleUpperCase("ca");return lines(x).join("\n")}
 function drawList(){$("sbCount").textContent=CUES.length+" "+L("frases","frases");
  $("sbList").innerHTML=CUES.map((c,i)=>`<div class="sb-row" data-i="${i}"><button type="button" class="sb-t" title="${L("Ir a este momento","Anar a aquest moment")}">${short(c.s)}</button><input type="text" value="${esc(c.text)}" aria-label="${L("Frase","Frase")} ${i+1}"><button type="button" class="sb-del" aria-label="${L("Quitar","Treure")}">×</button></div>`).join("")}
-function show(){$("sbProg").classList.add("hide");$("sbRes").classList.remove("hide");$("sbDrop").classList.add("hide");$("sbHist").classList.add("hide");const V=$("sbVid");
+function show(){$("sbProg").classList.add("hide");$("sbGl").classList.add("hide");$("sbName").textContent=NAME;$("sbRes").classList.remove("hide");$("sbDrop").classList.add("hide");$("sbHist").classList.add("hide");const V=$("sbVid");
  const isV=FILE&&(/^video\//.test(FILE.type)||/\.(mp4|mov|m4v|webm)$/i.test(FILE.name));$("sbVidW").classList.toggle("aud",!!FILE&&!isV);$("sbVidW").classList.toggle("novid",!FILE);
  if(FILE){if(URLV)URL.revokeObjectURL(URLV);URLV=URL.createObjectURL(FILE);V.src=URLV}
  const tick=()=>{const t=FILE?V.currentTime:FAKE,c=CUES.find(c=>t>=c.s&&t<=c.e);$("sbCap").textContent=c?fmt(c.text):"";$("sbCap").classList.toggle("on",!!c);
@@ -178,5 +184,10 @@ function download(){if(!CUES.length)return;const srt=CUES.filter(c=>c.text.trim(
  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([srt],{type:"application/x-subrip"}));a.download=(NAME||"subtitols")+".srt";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
  toast(L("Subtítulos descargados","Subtítols descarregats"))}
 
-window.onSubsTab=()=>{build();if(!$("sbDrop").classList.contains("hide"))loadHist()};
+const SAY=["Bon dia, Tarragona.","qüestionar les coses.","El mercat obre\naquest dissabte.","Ens veiem a la Rambla."];let sayT=0;
+function say(k=0){clearTimeout(sayT);const el=$("sbSay");if(!el||!el.isConnected)return;if(el.offsetParent===null||document.hidden){sayT=setTimeout(()=>say(k),1200);return}
+ const ws=SAY[k%SAY.length].split(" ");if(matchMedia("(prefers-reduced-motion: reduce)").matches){el.textContent=ws.join(" ");sayT=setTimeout(()=>say(k+1),2600);return}
+ el.innerHTML=ws.map(w=>`<span>${esc(w).replace("\n","<br>")} </span>`).join("");const sp=[...el.children];
+ sp.forEach((x,j)=>setTimeout(()=>x.classList.add("in"),120+j*170));sayT=setTimeout(()=>{el.classList.add("out");setTimeout(()=>{el.classList.remove("out");say(k+1)},280)},120+ws.length*170+1700)}
+window.onSubsTab=()=>{build();say();if(!$("sbDrop").classList.contains("hide"))loadHist()};
 })();
