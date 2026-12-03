@@ -158,7 +158,7 @@ $("lgWho").onchange=draw;$("lgAcc").onchange=draw;$("lgQ").oninput=draw;
 $("lgAccs").innerHTML=["General",...ACC.map(a=>a[1])].map(n=>`<option value="${esc(n)}">`).join("");
 
 // --- pestañas Estudio / Registro ---
-function tab(t){open=t=="log";document.body.classList.toggle("logmode",t!="studio");document.body.classList.toggle("notesmode",t=="notes");view.classList.toggle("hide",!open);$("notesv").classList.toggle("hide",t!="notes");if(t=="notes"&&window.onNotesTab)setTimeout(onNotesTab,0);
+function tab(t){open=t=="log";document.body.classList.toggle("logmode",t!="studio");document.body.classList.toggle("notesmode",t=="notes");view.classList.toggle("hide",!open);$("notesv").classList.toggle("hide",t!="notes");if(t=="notes"&&window.onNotesTab)setTimeout(onNotesTab,0);$("subsv").classList.toggle("hide",t!="subs");document.body.classList.toggle("subsmode",t=="subs");if(t=="subs"&&window.onSubsTab)onSubsTab();
  document.querySelectorAll("#tabs button").forEach(b=>{b.classList.toggle("on",b.dataset.tab==t);b.setAttribute("aria-selected",b.dataset.tab==t)});
  clearInterval(timer);if(open){load();timer=setInterval(()=>{if(!document.hidden&&!window.RT_ON)load()},20000)}try{sessionStorage.setItem("cs_tab",t)}catch{}}
 document.addEventListener("rt",e=>{const k=e.detail;if(open&&(k=="*"||k.startsWith("log")))load()});

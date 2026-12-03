@@ -1,0 +1,132 @@
+// Subtítulos en catalán para CapCut: subes un vídeo o audio y te devuelve el .srt.
+// El navegador saca el audio (16 kHz mono), lo trocea y lo manda a /api/subs (Whisper en Groq).
+(()=>{
+const L=(es,ca)=>typeof LANG!="undefined"&&LANG=="ca"?ca:es;
+const v=()=>$("subsv");
+let built="",FILE=null,URLV=null,WORDS=[],CUES=[],edited=false,busy=false,GL=[],READY=true,raf=0;
+const OPT={mode:"short",noDot:true,upper:false};
+try{Object.assign(OPT,JSON.parse(localStorage.getItem("cs_subsopt")||"{}"))}catch{}
+const saveOpt=()=>{try{localStorage.setItem("cs_subsopt",JSON.stringify(OPT))}catch{}};
+
+const ts=(t,sep=",")=>{t=Math.max(0,t);const h=Math.floor(t/3600),m=Math.floor(t%3600/60),s=Math.floor(t%60),ms=Math.round((t-Math.floor(t))*1000);
+ return `${String(h).padStart(2,"0")}:${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")}${sep}${String(Math.min(ms,999)).padStart(3,"0")}`};
+const short=t=>{const m=Math.floor(t/60),s=(t%60).toFixed(1);return `${m}:${s.padStart(4,"0")}`};
+
+function build(){if(built==LANG&&v().firstChild)return;built=LANG;
+ v().innerHTML=`<div class="sb-bar"><div><h2>${L("Subtítulos","Subtítols")}</h2><p class="hint">${L("Sube un vídeo o un audio y te doy el .srt en catalán para CapCut.","Puja un vídeo o un àudio i et dono el .srt en català per a CapCut.")}</p></div>
+  <button type="button" class="btn line" id="sbGlBtn">${L("Palabras del equipo","Paraules de l'equip")}</button></div>
+ <div class="sb-gl hide" id="sbGl"><p class="hint">${L("Nombres y palabras que deben salir bien escritos (pueblos, personas, marcas…). Una por línea.","Noms i paraules que han de sortir ben escrits (pobles, persones, marques…). Una per línia.")}</p>
+  <textarea id="sbGlT" rows="5" spellcheck="false"></textarea><div class="sb-glb"><span class="hint" id="sbGlN"></span><button type="button" class="btn pri" id="sbGlSave">${L("Guardar","Desar")}</button></div></div>
+ <div id="sbNoKey" class="sb-warn hide">${L("Falta conectar el servicio de transcripción. Avisa a Xavi.","Falta connectar el servei de transcripció. Avisa en Xavi.")}</div>
+ <label class="sb-drop" id="sbDrop"><input type="file" id="sbFile" accept="video/*,audio/*" hidden>
+  <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+  <b>${L("Arrastra aquí el vídeo o el audio","Arrossega aquí el vídeo o l'àudio")}</b><span>${L("o pulsa para elegirlo · MP4, MOV, MP3, WAV, M4A…","o clica per triar-lo · MP4, MOV, MP3, WAV, M4A…")}</span></label>
+ <div class="sb-prog hide" id="sbProg"><div class="sb-pl"><b id="sbStep"></b><span id="sbFn"></span></div><div class="sb-bar2"><i id="sbBarI"></i></div></div>
+ <div class="sb-res hide" id="sbRes">
+  <div class="sb-left"><div class="sb-vid" id="sbVidW"><video id="sbVid" playsinline controls></video><div class="sb-cap" id="sbCap"></div></div>
+   <div class="sb-opts">
+    <div class="seg" id="sbMode"><button type="button" data-v="short">${L("Frases cortas","Frases curtes")}</button><button type="button" data-v="long">${L("Frases largas","Frases llargues")}</button></div>
+    <label class="tg"><span>${L("Sin punto final","Sense punt final")}</span><span class="sw"><input type="checkbox" id="sbNoDot"><i></i></span></label>
+    <label class="tg"><span>${L("Todo en mayúsculas","Tot en majúscules")}</span><span class="sw"><input type="checkbox" id="sbUp"><i></i></span></label>
+   </div></div>
+  <div class="sb-right"><div class="sb-rh"><b id="sbCount"></b><div class="sb-acts"><button type="button" class="btn line" id="sbNew">${L("Otro archivo","Un altre fitxer")}</button><button type="button" class="btn line" id="sbCopy">${L("Copiar texto","Copiar text")}</button><button type="button" class="btn pri" id="sbDl">${L("Descargar .srt","Descarregar .srt")}</button></div></div>
+   <p class="hint">${L("Repasa el texto: puedes corregir cualquier frase. Pulsa la hora para ir a ese momento.","Repassa el text: pots corregir qualsevol frase. Clica l'hora per anar a aquell moment.")}</p>
+   <div class="sb-list" id="sbList"></div></div></div>`;
+ wire();loadGloss();syncOpt()}
+
+function syncOpt(){[...$("sbMode").children].forEach(b=>b.classList.toggle("on",b.dataset.v==OPT.mode));$("sbNoDot").checked=OPT.noDot;$("sbUp").checked=OPT.upper}
+async function loadGloss(){try{const j=await (await fetch("/api/subs",{cache:"no-store"})).json();GL=j.words||[];READY=j.ready!==false;$("sbNoKey").classList.toggle("hide",READY);$("sbGlT").value=GL.join("\n");$("sbGlN").textContent=GL.length?GL.length+" "+L("palabras","paraules"):""}catch{}}
+
+function wire(){
+ $("sbGlBtn").onclick=()=>$("sbGl").classList.toggle("hide");
+ $("sbGlSave").onclick=async()=>{const words=$("sbGlT").value.split(/[\n,]+/).map(s=>s.trim()).filter(Boolean);
+  try{const r=await fetch("/api/subs",{method:"PUT",headers:{"content-type":"application/json"},body:JSON.stringify({words})});const j=await r.json();if(!r.ok)throw new Error(j.error);GL=j.words;$("sbGlT").value=GL.join("\n");$("sbGlN").textContent=GL.length+" "+L("palabras","paraules");toast(L("Palabras guardadas","Paraules desades"))}catch(e){toast(e.message)}};
+ const drop=$("sbDrop");
+ $("sbFile").onchange=e=>{const f=e.target.files[0];if(f)run(f);e.target.value=""};
+ ["dragenter","dragover"].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.add("over")}));
+ ["dragleave","drop"].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.remove("over")}));
+ drop.addEventListener("drop",e=>{const f=e.dataTransfer.files[0];if(f)run(f)});
+ $("sbMode").onclick=e=>{const b=e.target.closest("button");if(!b||b.dataset.v==OPT.mode)return;if(edited&&!confirmRebuild())return;OPT.mode=b.dataset.v;saveOpt();syncOpt();rebuild()};
+ $("sbNoDot").onchange=e=>{OPT.noDot=e.target.checked;saveOpt();drawList()};
+ $("sbUp").onchange=e=>{OPT.upper=e.target.checked;saveOpt();drawList()};
+ $("sbNew").onclick=()=>{reset();$("sbFile").click()};
+ $("sbDl").onclick=download;
+ $("sbCopy").onclick=()=>{navigator.clipboard.writeText(CUES.map(c=>fmt(c.text)).join(" ").replace(/\s+/g," ").trim()).then(()=>toast(L("Texto copiado","Text copiat")),()=>{})};
+ $("sbList").addEventListener("input",e=>{const i=e.target.closest("[data-i]");if(!i)return;CUES[+i.dataset.i].text=e.target.value;edited=true});
+ $("sbList").addEventListener("click",e=>{const t=e.target.closest(".sb-t");if(t){const c=CUES[+t.closest("[data-i]").dataset.i];const V=$("sbVid");V.currentTime=c.s+.01;V.play().catch(()=>{});return}
+  const d=e.target.closest(".sb-del");if(d){CUES.splice(+d.closest("[data-i]").dataset.i,1);edited=true;drawList()}});
+}
+const confirmRebuild=()=>confirm(L("Al cambiar el estilo se pierden las correcciones que has hecho. ¿Seguir?","En canviar l'estil es perden les correccions que has fet. Continuar?"));
+function reset(){FILE=null;WORDS=[];CUES=[];edited=false;if(URLV)URL.revokeObjectURL(URLV);URLV=null;cancelAnimationFrame(raf);
+ $("sbRes").classList.add("hide");$("sbProg").classList.add("hide");$("sbDrop").classList.remove("hide")}
+const step=(t,p)=>{$("sbStep").textContent=t;$("sbBarI").style.width=Math.round(p*100)+"%"};
+
+// --- audio: decodificar, pasar a 16 kHz mono y trocear por silencios (máx. ~2 min por trozo) ---
+async function pcmOf(file){const buf=await file.arrayBuffer();const AC=window.AudioContext||window.webkitAudioContext,ac=new AC();
+ let dec;try{dec=await ac.decodeAudioData(buf)}finally{try{ac.close()}catch{}}
+ const n=Math.ceil(dec.duration*16000),oac=new OfflineAudioContext(1,n,16000),src=oac.createBufferSource();src.buffer=dec;src.connect(oac.destination);src.start();
+ return (await oac.startRendering()).getChannelData(0)}
+function cuts(pcm){const R=16000,MAX=115*R,MIN=85*R,out=[];let a=0;
+ while(pcm.length-a>MAX){let best=a+MAX,bv=1e9;const win=R*.3|0;
+  for(let i=a+MIN;i<a+MAX-win;i+=R*.05|0){let s=0;for(let k=i;k<i+win;k+=8)s+=Math.abs(pcm[k]);if(s<bv){bv=s;best=i+win/2|0}}
+  out.push([a,best]);a=best}
+ out.push([a,pcm.length]);return out}
+function wav(pcm,a,b){const n=b-a,buf=new ArrayBuffer(44+n*2),d=new DataView(buf),w=(o,s)=>{for(let i=0;i<s.length;i++)d.setUint8(o+i,s.charCodeAt(i))};
+ w(0,"RIFF");d.setUint32(4,36+n*2,true);w(8,"WAVE");w(12,"fmt ");d.setUint32(16,16,true);d.setUint16(20,1,true);d.setUint16(22,1,true);d.setUint32(24,16000,true);d.setUint32(28,32000,true);d.setUint16(32,2,true);d.setUint16(34,16,true);w(36,"data");d.setUint32(40,n*2,true);
+ for(let i=0;i<n;i++){const x=Math.max(-1,Math.min(1,pcm[a+i]));d.setInt16(44+i*2,x<0?x*32768:x*32767,true)}return buf}
+
+const FN=/^(de|del|dels|la|les|el|els|l'|d'|i|a|al|als|en|amb|per|que|un|una|uns|unes|us|ens|es|se|s'|hi|ho|o|ni|com|si|no|més|molt|tot|seu|seva|aquest|aquesta)$/i;
+const HALLU=/amara\.org|subt[ií]tols? (realitzats|fets)|subtitulad[oa]s? por|www\.|\.com\b/i;
+async function run(file){if(busy)return;if(!READY){toast(L("Falta conectar el servicio de transcripción","Falta connectar el servei de transcripció"));return}
+ busy=true;reset();FILE=file;$("sbDrop").classList.add("hide");$("sbProg").classList.remove("hide");$("sbFn").textContent=file.name;
+ try{step(L("Sacando el audio…","Traient l'àudio…"),.04);
+  let pcm;try{pcm=await pcmOf(file)}catch{throw new Error(L("No he podido leer el audio de este archivo. Prueba con MP4, MOV o MP3.","No he pogut llegir l'àudio d'aquest fitxer. Prova amb MP4, MOV o MP3."))}
+  if(pcm.length<16000*.5)throw new Error(L("El audio es demasiado corto","L'àudio és massa curt"));
+  const parts=cuts(pcm),words=[];
+  for(let k=0;k<parts.length;k++){const [a,b]=parts[k],off=a/16000;
+   step(parts.length>1?L(`Transcribiendo… (parte ${k+1} de ${parts.length})`,`Transcrivint… (part ${k+1} de ${parts.length})`):L("Transcribiendo…","Transcrivint…"),.1+.85*k/parts.length);
+   const r=await fetch("/api/subs",{method:"POST",headers:{"content-type":"audio/wav"},body:wav(pcm,a,b)});const j=await r.json().catch(()=>({error:"Error "+r.status}));
+   if(!r.ok)throw new Error(j.error||"Error");words.push(...align(j,off))}
+  step(L("Listo","Fet"),1);
+  WORDS=words;if(!WORDS.length)throw new Error(L("No he oído a nadie hablar en este archivo.","No he sentit ningú parlant en aquest fitxer."));
+  rebuild();show()}
+ catch(e){toast(e.message);reset()}finally{busy=false}}
+
+// palabras con su puntuación: Whisper da tiempos por palabra (sin puntuación) y el texto por frases (con puntuación)
+function align(j,off){const segs=(j.segments||[]).filter(s=>!(s.ns>.6&&s.t.trim().split(/\s+/).length<8)&&!HALLU.test(s.t));
+ const ws=(j.words||[]).map(w=>({t:String(w.w).trim(),s:w.s,e:w.e})).filter(w=>w.t),out=[];
+ if(!ws.length){segs.forEach(s=>{const tk=s.t.trim().split(/\s+/),d=(s.e-s.s)/Math.max(1,tk.length);tk.forEach((t,i)=>out.push({t,s:off+s.s+i*d,e:off+s.s+(i+1)*d}))});return out}
+ const used=new Set();
+ for(const s of segs){const sw=ws.filter((w,i)=>!used.has(i)&&w.s>=s.s-.25&&w.s<s.e+.05),idx=sw.map(w=>ws.indexOf(w));idx.forEach(i=>used.add(i));
+  const tk=s.t.trim().split(/\s+/).filter(Boolean);
+  if(tk.length==sw.length)sw.forEach((w,i)=>out.push({t:tk[i],s:off+w.s,e:off+w.e}));
+  else sw.forEach(w=>out.push({t:w.t,s:off+w.s,e:off+w.e}))}
+ return out}
+
+// agrupar palabras en frases cortas (estilo CapCut)
+function rebuild(){const LONG=OPT.mode=="long",MAXC=LONG?42:24,MAXD=LONG?4.5:2.6,cues=[];let cur=null;
+ const end=()=>{if(cur){cues.push(cur);cur=null}};
+ for(const w of WORDS){if(cur){const gap=w.s-cur.e,len=(cur.text+" "+w.t).length,prev=cur.text.slice(-1);
+   if(gap>.7||len>MAXC||w.e-cur.s>MAXD||(/[.?!…]/.test(prev)&&cur.n>1)||(/[,;:]/.test(prev)&&cur.text.length>MAXC*.55)){
+    // no dejar al final de una frase palabras como «de», «la», «i»…: pasan a la siguiente
+    const mv=[];while(cur.n>2&&mv.length<2&&gap<.35){const lw=cur.ws[cur.ws.length-1];if(/[.?!…,;:]$/.test(lw.t)||!FN.test(lw.t))break;cur.ws.pop();mv.unshift(lw);cur.n--}
+    if(mv.length){cur.text=cur.ws.map(x=>x.t).join(" ");cur.e=cur.ws[cur.ws.length-1].e;end();cur={s:mv[0].s,e:mv[mv.length-1].e,text:mv.map(x=>x.t).join(" "),n:mv.length,ws:mv}}
+    else end()}}
+  if(!cur)cur={s:w.s,e:w.e,text:w.t,n:1,ws:[w]};else{cur.text+=" "+w.t;cur.e=w.e;cur.n++;cur.ws.push(w)}}
+ end();
+ for(let i=0;i<cues.length;i++){const c=cues[i],nx=cues[i+1];c.e=Math.max(c.e+.12,c.s+.6);if(nx&&c.e>nx.s-.02)c.e=Math.max(c.s+.2,nx.s-.02)}
+ CUES=cues.map(c=>({s:c.s,e:c.e,text:c.text}));edited=false;drawList()}
+function fmt(t){let x=t.trim();if(OPT.noDot)x=x.replace(/[.]+$/,"").replace(/\s*[,;:]$/,"");if(OPT.upper)x=x.toLocaleUpperCase("ca");return x}
+function drawList(){$("sbCount").textContent=CUES.length+" "+L("frases","frases");
+ $("sbList").innerHTML=CUES.map((c,i)=>`<div class="sb-row" data-i="${i}"><button type="button" class="sb-t" title="${L("Ir a este momento","Anar a aquest moment")}">${short(c.s)}</button><input type="text" value="${esc(c.text)}" aria-label="${L("Frase","Frase")} ${i+1}"><button type="button" class="sb-del" aria-label="${L("Quitar","Treure")}">×</button></div>`).join("")}
+function show(){$("sbProg").classList.add("hide");$("sbRes").classList.remove("hide");const isV=/^video\//.test(FILE.type)||/\.(mp4|mov|m4v|webm)$/i.test(FILE.name);
+ URLV=URL.createObjectURL(FILE);const V=$("sbVid");V.src=URLV;$("sbVidW").classList.toggle("aud",!isV);
+ const tick=()=>{const t=V.currentTime,c=CUES.find(c=>t>=c.s&&t<=c.e);$("sbCap").textContent=c?fmt(c.text):"";$("sbCap").classList.toggle("on",!!c);
+  const i=c?CUES.indexOf(c):-1;document.querySelectorAll(".sb-row.now").forEach(r=>{if(+r.dataset.i!=i)r.classList.remove("now")});if(i>=0){const r=$("sbList").querySelector(`[data-i="${i}"]`);if(r&&!r.classList.contains("now")){r.classList.add("now");if(!V.paused)r.scrollIntoView({block:"nearest"})}}
+  raf=requestAnimationFrame(tick)};cancelAnimationFrame(raf);tick()}
+function download(){if(!CUES.length)return;const srt=CUES.filter(c=>c.text.trim()).map((c,i)=>`${i+1}\n${ts(c.s)} --> ${ts(c.e)}\n${fmt(c.text)}\n`).join("\n");
+ const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["﻿"+srt],{type:"application/x-subrip"}));a.download=(FILE?FILE.name.replace(/\.[^.]+$/,""):"subtitols")+".srt";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+ toast(L("Subtítulos descargados","Subtítols descarregats"))}
+
+window.onSubsTab=()=>build();
+})();
