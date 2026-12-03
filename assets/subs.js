@@ -4,7 +4,7 @@
 const L=(es,ca)=>typeof LANG!="undefined"&&LANG=="ca"?ca:es;
 const v=()=>$("subsv");
 let built="",FILE=null,URLV=null,WORDS=[],CUES=[],edited=false,busy=false,GL=[],READY=true,raf=0;
-const OPT={mode:"short",noDot:true,upper:false};
+const OPT={cpl:32,lines:2,noDot:true,upper:false};
 try{Object.assign(OPT,JSON.parse(localStorage.getItem("cs_subsopt")||"{}"))}catch{}
 const saveOpt=()=>{try{localStorage.setItem("cs_subsopt",JSON.stringify(OPT))}catch{}};
 
@@ -25,7 +25,12 @@ function build(){if(built==LANG&&v().firstChild)return;built=LANG;
  <div class="sb-res hide" id="sbRes">
   <div class="sb-left"><div class="sb-vid" id="sbVidW"><video id="sbVid" playsinline controls></video><div class="sb-cap" id="sbCap"></div></div>
    <div class="sb-opts">
-    <div class="seg" id="sbMode"><button type="button" data-v="short">${L("Frases cortas","Frases curtes")}</button><button type="button" data-v="long">${L("Frases largas","Frases llargues")}</button></div>
+    <div class="sb-set"><div class="sb-setl"><b>${L("Máximo de caracteres por línea","Màxim de caràcters per línia")}</b><span>${L("Cuando se pasa, salta de línea","Quan es passa, salta de línia")}</span></div>
+     <div class="sb-num" data-k="cpl" data-min="12" data-max="60"><button type="button" data-d="-1" aria-label="${L("Menos","Menys")}">−</button><output></output><button type="button" data-d="1" aria-label="${L("Más","Més")}">+</button></div></div>
+    <input type="range" class="sb-rng" id="sbCpl" min="12" max="60" step="1" aria-label="${L("Máximo de caracteres por línea","Màxim de caràcters per línia")}">
+    <div class="sb-set"><div class="sb-setl"><b>${L("Máximo de líneas por subtítulo","Màxim de línies per subtítol")}</b><span>${L("Líneas que se ven a la vez","Línies que es veuen alhora")}</span></div>
+     <div class="sb-num" data-k="lines" data-min="1" data-max="3"><button type="button" data-d="-1" aria-label="${L("Menos","Menys")}">−</button><output></output><button type="button" data-d="1" aria-label="${L("Más","Més")}">+</button></div></div>
+    <div class="sb-demo" id="sbDemo" aria-hidden="true"></div>
     <label class="tg"><span>${L("Sin punto final","Sense punt final")}</span><span class="sw"><input type="checkbox" id="sbNoDot"><i></i></span></label>
     <label class="tg"><span>${L("Todo en mayúsculas","Tot en majúscules")}</span><span class="sw"><input type="checkbox" id="sbUp"><i></i></span></label>
    </div></div>
@@ -34,7 +39,11 @@ function build(){if(built==LANG&&v().firstChild)return;built=LANG;
    <div class="sb-list" id="sbList"></div></div></div>`;
  wire();loadGloss();syncOpt()}
 
-function syncOpt(){[...$("sbMode").children].forEach(b=>b.classList.toggle("on",b.dataset.v==OPT.mode));$("sbNoDot").checked=OPT.noDot;$("sbUp").checked=OPT.upper}
+function syncOpt(){document.querySelectorAll(".sb-num").forEach(n=>n.querySelector("output").textContent=OPT[n.dataset.k]);$("sbCpl").value=OPT.cpl;$("sbNoDot").checked=OPT.noDot;$("sbUp").checked=OPT.upper;demo()}
+// ejemplo en vivo de cómo quedan las líneas
+function demo(){const t=CUES[0]?fmt(CUES[0].text):fmt(L("Así se verán los subtítulos en el vídeo con esta configuración","Així es veuran els subtítols al vídeo amb aquesta configuració"));$("sbDemo").textContent=t}
+let rbT=0;function setOpt(k,v){const n=document.querySelector(`.sb-num[data-k="${k}"]`);v=Math.max(+n.dataset.min,Math.min(+n.dataset.max,v));if(v==OPT[k])return;
+ if(edited&&WORDS.length&&!confirmRebuild()){syncOpt();return}OPT[k]=v;saveOpt();syncOpt();clearTimeout(rbT);rbT=setTimeout(()=>{if(WORDS.length)rebuild()},120)}
 async function loadGloss(){try{const j=await (await fetch("/api/subs",{cache:"no-store"})).json();GL=j.words||[];READY=j.ready!==false;$("sbNoKey").classList.toggle("hide",READY);$("sbGlT").value=GL.join("\n");$("sbGlN").textContent=GL.length?GL.length+" "+L("palabras","paraules"):""}catch{}}
 
 function wire(){
@@ -46,17 +55,18 @@ function wire(){
  ["dragenter","dragover"].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.add("over")}));
  ["dragleave","drop"].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.remove("over")}));
  drop.addEventListener("drop",e=>{const f=e.dataTransfer.files[0];if(f)run(f)});
- $("sbMode").onclick=e=>{const b=e.target.closest("button");if(!b||b.dataset.v==OPT.mode)return;if(edited&&!confirmRebuild())return;OPT.mode=b.dataset.v;saveOpt();syncOpt();rebuild()};
- $("sbNoDot").onchange=e=>{OPT.noDot=e.target.checked;saveOpt();drawList()};
- $("sbUp").onchange=e=>{OPT.upper=e.target.checked;saveOpt();drawList()};
+ v().querySelectorAll(".sb-num").forEach(n=>n.onclick=e=>{const b=e.target.closest("button");if(b)setOpt(n.dataset.k,OPT[n.dataset.k]+ +b.dataset.d)});
+ $("sbCpl").oninput=e=>setOpt("cpl",+e.target.value);
+ $("sbNoDot").onchange=e=>{OPT.noDot=e.target.checked;saveOpt();drawList();demo()};
+ $("sbUp").onchange=e=>{OPT.upper=e.target.checked;saveOpt();drawList();demo()};
  $("sbNew").onclick=()=>{reset();$("sbFile").click()};
  $("sbDl").onclick=download;
- $("sbCopy").onclick=()=>{navigator.clipboard.writeText(CUES.map(c=>fmt(c.text)).join(" ").replace(/\s+/g," ").trim()).then(()=>toast(L("Texto copiado","Text copiat")),()=>{})};
+ $("sbCopy").onclick=()=>{navigator.clipboard.writeText(CUES.map(c=>c.text).join(" ").replace(/\s+/g," ").trim()).then(()=>toast(L("Texto copiado","Text copiat")),()=>{})};
  $("sbList").addEventListener("input",e=>{const i=e.target.closest("[data-i]");if(!i)return;CUES[+i.dataset.i].text=e.target.value;edited=true});
  $("sbList").addEventListener("click",e=>{const t=e.target.closest(".sb-t");if(t){const c=CUES[+t.closest("[data-i]").dataset.i];const V=$("sbVid");V.currentTime=c.s+.01;V.play().catch(()=>{});return}
   const d=e.target.closest(".sb-del");if(d){CUES.splice(+d.closest("[data-i]").dataset.i,1);edited=true;drawList()}});
 }
-const confirmRebuild=()=>confirm(L("Al cambiar el estilo se pierden las correcciones que has hecho. ¿Seguir?","En canviar l'estil es perden les correccions que has fet. Continuar?"));
+const confirmRebuild=()=>confirm(L("Al cambiar las líneas se rehacen los subtítulos y se pierden las correcciones que has hecho. ¿Seguir?","En canviar les línies es refan els subtítols i es perden les correccions que has fet. Continuar?"));
 function reset(){FILE=null;WORDS=[];CUES=[];edited=false;if(URLV)URL.revokeObjectURL(URLV);URLV=null;cancelAnimationFrame(raf);
  $("sbRes").classList.add("hide");$("sbProg").classList.add("hide");$("sbDrop").classList.remove("hide")}
 const step=(t,p)=>{$("sbStep").textContent=t;$("sbBarI").style.width=Math.round(p*100)+"%"};
@@ -105,9 +115,9 @@ function align(j,off){const segs=(j.segments||[]).filter(s=>!(s.ns>.6&&s.t.trim(
  return out}
 
 // agrupar palabras en frases cortas (estilo CapCut)
-function rebuild(){const LONG=OPT.mode=="long",MAXC=LONG?42:24,MAXD=LONG?4.5:2.6,cues=[];let cur=null;
+function rebuild(){const MAXC=OPT.cpl*OPT.lines-(OPT.lines>1?2:0),MAXD=1.3+1.35*OPT.lines+OPT.cpl/40,cues=[];let cur=null;
  const end=()=>{if(cur){cues.push(cur);cur=null}};
- for(const w of WORDS){if(cur){const gap=w.s-cur.e,len=(cur.text+" "+w.t).length,prev=cur.text.slice(-1);
+ for(const w of WORDS){if(cur){const gap=w.s-cur.e,len=wrapN((cur.text+" "+w.t).split(" "),OPT.cpl).length>OPT.lines?1e9:0,prev=cur.text.slice(-1);
    if(gap>.7||len>MAXC||w.e-cur.s>MAXD||(/[.?!…]/.test(prev)&&cur.n>1)||(/[,;:]/.test(prev)&&cur.text.length>MAXC*.55)){
     // no dejar al final de una frase palabras como «de», «la», «i»…: pasan a la siguiente
     const mv=[];while(cur.n>2&&mv.length<2&&gap<.35){const lw=cur.ws[cur.ws.length-1];if(/[.?!…,;:]$/.test(lw.t)||!FN.test(lw.t))break;cur.ws.pop();mv.unshift(lw);cur.n--}
@@ -116,8 +126,12 @@ function rebuild(){const LONG=OPT.mode=="long",MAXC=LONG?42:24,MAXD=LONG?4.5:2.6
   if(!cur)cur={s:w.s,e:w.e,text:w.t,n:1,ws:[w]};else{cur.text+=" "+w.t;cur.e=w.e;cur.n++;cur.ws.push(w)}}
  end();
  for(let i=0;i<cues.length;i++){const c=cues[i],nx=cues[i+1];c.e=Math.max(c.e+.12,c.s+.6);if(nx&&c.e>nx.s-.02)c.e=Math.max(c.s+.2,nx.s-.02)}
- CUES=cues.map(c=>({s:c.s,e:c.e,text:c.text}));edited=false;drawList()}
-function fmt(t){let x=t.trim();if(OPT.noDot)x=x.replace(/[.]+$/,"").replace(/\s*[,;:]$/,"");if(OPT.upper)x=x.toLocaleUpperCase("ca");return x}
+ CUES=cues.map(c=>({s:c.s,e:c.e,text:c.text}));edited=false;drawList();demo()}
+// partir en líneas de como mucho «cpl» caracteres, equilibradas (sin una línea larga y otra con una palabra)
+function wrapN(words,w){const out=[];let cur="";for(const x of words){if(cur&&(cur+" "+x).length>w){out.push(cur);cur=x}else cur=cur?cur+" "+x:x}if(cur)out.push(cur);return out}
+function lines(x){const w=x.split(/\s+/).filter(Boolean),c=OPT.cpl;if(x.length<=c)return[x];const n=wrapN(w,c).length;let lo=Math.ceil(x.length/n),best=wrapN(w,c);
+ for(let k=lo;k<c;k++){const t=wrapN(w,k);if(t.length==n){best=t;break}}return best}
+function fmt(t){let x=t.trim().replace(/\s+/g," ");if(OPT.noDot)x=x.replace(/[.]+$/,"").replace(/\s*[,;:]$/,"");if(OPT.upper)x=x.toLocaleUpperCase("ca");return lines(x).join("\n")}
 function drawList(){$("sbCount").textContent=CUES.length+" "+L("frases","frases");
  $("sbList").innerHTML=CUES.map((c,i)=>`<div class="sb-row" data-i="${i}"><button type="button" class="sb-t" title="${L("Ir a este momento","Anar a aquest moment")}">${short(c.s)}</button><input type="text" value="${esc(c.text)}" aria-label="${L("Frase","Frase")} ${i+1}"><button type="button" class="sb-del" aria-label="${L("Quitar","Treure")}">×</button></div>`).join("")}
 function show(){$("sbProg").classList.add("hide");$("sbRes").classList.remove("hide");const isV=/^video\//.test(FILE.type)||/\.(mp4|mov|m4v|webm)$/i.test(FILE.name);

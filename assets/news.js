@@ -10,23 +10,35 @@ async function openArticle(){tab("studio");const res=q("#res");if(res&&!res.clas
  for(let i=0;i<30&&res.classList.contains("hide");i++)await sleep(100);await sleep(300)}
 
 const ITEMS0=[
- {t:".insp #small",up:".tg",pre:openArticle,h:["Foto pequeña","Foto petita"],p:["La foto arriba y un color de fondo debajo. El color sale solo, pero lo puedes cambiar.","La foto a dalt i un color de fons a sota. El color surt sol, però el pots canviar."]},
- {t:"#tsz",up:".fld",pre:openArticle,h:["Tamaño del titular","Mida del titular"],p:["Si un titular queda pequeño, súbelo con esta barra.","Si un titular queda petit, apuja'l amb aquesta barra."]},
- {t:"#copy",pre:openArticle,h:["Ubicación en el copy","Ubicació al copy"],p:["Ahora el copy lleva el 📍 delante de los hashtags.","Ara el copy porta el 📍 davant dels hashtags."]},
- {t:"#fPend",pre:async()=>tab("studio"),h:["Descartadas","Descartats"],p:["Con la ✕ de cada noticia la mandas a «Descartadas». Todo el equipo lo ve.","Amb la ✕ de cada notícia l'envies a «Descartats». Tot l'equip ho veu."]},
- {t:"#acc",up:".fld",pre:openArticle,h:["Logos","Logos"],p:["Amposta ya tiene su logo, y los pueblos del Baix Camp salen con el de Reus.","Amposta ja té el seu logo, i els pobles del Baix Camp surten amb el de Reus."]},
- {t:"#lgReg",pre:async()=>{tab("log");await sleep(350)},h:["Dos registros","Dos registres"],p:["Noticias por un lado y TikTok y Twitter por otro. Hay formatos nuevos (Reel, Carrusel…) y puedes poner varias personas en cada fila.","Notícies per una banda i TikTok i Twitter per l'altra. Hi ha formats nous (Reel, Carrusel…) i pots posar diverses persones a cada fila."]},
- {t:"#tkBoard",pre:async()=>{tab("notes");await sleep(400)},h:["Tareas","Tasques"],p:["Notas ahora es Tareas: una columna para cada persona y otra para las promos de la semana.","Notes ara és Tasques: una columna per a cada persona i una altra per a les promos de la setmana."]},
- {v:"2026-12b",t:"#subsv .sb-drop",pre:async()=>{tab("subs");await sleep(350)},h:["Subtítulos en catalán","Subtítols en català"],p:["Sube un vídeo o un audio y te da el .srt para CapCut. Puedes corregir el texto antes de descargarlo.","Puja un vídeo o un àudio i et dona el .srt per a CapCut. Pots corregir el text abans de descarregar-lo."]},
- {t:"#tkNew",pre:async()=>{tab("notes");await sleep(200)},h:["Tareas para varios","Tasques per a diversos"],p:["Una tarea puede ser de varias personas: le sale a cada una y cada una marca su parte.","Una tasca pot ser de diverses persones: li surt a cadascuna i cadascuna marca la seva part."]}
+ {ic:"img",t:".insp #small",up:".tg",pre:openArticle,h:["Foto pequeña","Foto petita"],p:["La foto arriba y un color de fondo debajo. El color sale solo, pero lo puedes cambiar.","La foto a dalt i un color de fons a sota. El color surt sol, però el pots canviar."]},
+ {ic:"type",t:"#tsz",up:".fld",pre:openArticle,h:["Tamaño del titular","Mida del titular"],p:["Si un titular queda pequeño, súbelo con esta barra.","Si un titular queda petit, apuja'l amb aquesta barra."]},
+ {ic:"pin",t:"#copy",pre:openArticle,h:["Ubicación en el copy","Ubicació al copy"],p:["Ahora el copy lleva el 📍 delante de los hashtags.","Ara el copy porta el 📍 davant dels hashtags."]},
+ {ic:"archive",t:"#fPend",pre:async()=>tab("studio"),h:["Descartadas","Descartats"],p:["Con la ✕ de cada noticia la mandas a «Descartadas». Todo el equipo lo ve.","Amb la ✕ de cada notícia l'envies a «Descartats». Tot l'equip ho veu."]},
+ {ic:"badge",t:"#acc",up:".fld",pre:openArticle,h:["Logos","Logos"],p:["Amposta ya tiene su logo, y los pueblos del Baix Camp salen con el de Reus.","Amposta ja té el seu logo, i els pobles del Baix Camp surten amb el de Reus."]},
+ {ic:"table",t:"#lgReg",pre:async()=>{tab("log");await sleep(350)},h:["Dos registros","Dos registres"],p:["Noticias por un lado y TikTok y Twitter por otro. Hay formatos nuevos (Reel, Carrusel…) y puedes poner varias personas en cada fila.","Notícies per una banda i TikTok i Twitter per l'altra. Hi ha formats nous (Reel, Carrusel…) i pots posar diverses persones a cada fila."]},
+ {ic:"check",t:"#tkBoard",pre:async()=>{tab("notes");await sleep(400)},h:["Tareas","Tasques"],p:["Notas ahora es Tareas: una columna para cada persona y otra para las promos de la semana.","Notes ara és Tasques: una columna per a cada persona i una altra per a les promos de la setmana."]},
+ {ic:"cc",v:"2026-12b",t:"#subsv .sb-drop",pre:async()=>{tab("subs");await sleep(350)},h:["Subtítulos en catalán","Subtítols en català"],p:["Sube un vídeo o un audio y te da el .srt para CapCut. Puedes corregir el texto antes de descargarlo.","Puja un vídeo o un àudio i et dona el .srt per a CapCut. Pots corregir el text abans de descarregar-lo."]},
+ {ic:"users",t:"#tkNew",pre:async()=>{tab("notes");await sleep(200)},h:["Tareas para varios","Tasques per a diversos"],p:["Una tarea puede ser de varias personas: le sale a cada una y cada una marca su parte.","Una tasca pot ser de diverses persones: li surt a cadascuna i cadascuna marca la seva part."]}
 ];
 
 ITEMS0.forEach(x=>x.v=x.v||"2026-12");
 const seenVer=()=>{try{const id=typeof ME!="undefined"&&ME;if(!id)return"";return localStorage.getItem("cs_newv_"+id)||(localStorage.getItem("cs_new_2026-12_"+id)?"2026-12":"")}catch{return""}};
 let ITEMS=ITEMS0;
+const SV=p=>`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
+const IC={img:SV('<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 13h18"/><circle cx="8.5" cy="8" r="1.5"/>'),
+ type:SV('<path d="M4 7V5h11v2M9.5 5v14M7 19h5"/><path d="M15 13v-1h6v1M18 12v7M16.5 19h3"/>'),
+ pin:SV('<path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/>'),
+ archive:SV('<rect x="3" y="4" width="18" height="5" rx="1.5"/><path d="M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9"/><path d="m10 13 4 4M14 13l-4 4"/>'),
+ badge:SV('<circle cx="12" cy="12" r="9"/><path d="M14.5 9.2a3.5 3.5 0 1 0 0 5.6"/><path d="M17 8v5"/><circle cx="17" cy="15.6" r=".6" fill="currentColor"/>'),
+ table:SV('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M9 4v16"/>'),
+ check:SV('<rect x="3" y="3" width="7" height="18" rx="2"/><rect x="14" y="3" width="7" height="11" rx="2"/><path d="m5 8 1.3 1.3L8.5 7"/>'),
+ cc:SV('<rect x="2.5" y="5" width="19" height="14" rx="3"/><path d="M10.5 10.2a2.2 2.2 0 1 0 0 3.6M17 10.2a2.2 2.2 0 1 0 0 3.6"/>'),
+ users:SV('<circle cx="9" cy="8" r="3.2"/><path d="M3 20c.6-3.3 3-5 6-5s5.4 1.7 6 5"/><path d="M16 4.8a3.2 3.2 0 0 1 0 6.4M18 15.3c1.7.6 2.7 2.1 3 4.7"/>')};
+const LOGO='<svg viewBox="0 0 59 56" width="30" height="28" aria-hidden="true"><path d="M58.4 28C58.4 43.5 45.8 56 30.2 56 14.6 56 2 43.5 2 28 2 12.5 14.6 0 30.2 0 45.8 0 58.4 12.5 58.4 28Z" fill="#fff"/><path d="M7.1 27.9c0-9.9 7.6-16.7 16.6-16.7 9.6 0 13.9 6.2 14.9 10.8l-6.7 2.1c-.5-2.2-2.5-5.9-8.1-5.9-4.3 0-9.2 3-9.2 9.8 0 6 4.5 9.4 9.2 9.4 5.6 0 7.8-3.7 8.4-6l6.8 2c-1 4.4-5.3 11.2-15.2 11.2C14.5 44.4 7.1 37.8 7.1 27.9Z" fill="#E5007E"/><path d="M45.4 44.4c-1.3 0-2.4-.4-3.2-1.3-.9-.9-1.3-1.8-1.3-3 0-1.2.4-2.2 1.3-3 .9-.8 1.9-1.2 3.2-1.2 1.3 0 2.4.4 3.3 1.2.8.8 1.3 1.8 1.3 3s-.4 2.2-1.3 3c-.9.9-2 1.3-3.3 1.3Zm-2.9-11.7-1.5-21.5h8.8l-1.4 21.5h-5.9Z" fill="#E5007E"/></svg>';
 const ui=el(`<div class="nw" hidden><div class="nw-veil"></div><div class="nw-spot"></div>
-<div class="nw-card" role="dialog" aria-modal="true" aria-labelledby="nwH"><div class="nw-pill"></div><h3 id="nwH"></h3><p class="nw-p"></p><ol class="nw-list"></ol>
-<div class="nw-bar"><i></i></div><div class="nw-foot"><div class="nw-btns"><button type="button" class="lnk nw-skip"></button><button type="button" class="btn pri nw-next"></button></div></div></div></div>`);
+<div class="nw-card" role="dialog" aria-modal="true" aria-labelledby="nwH"><div class="nw-hero">${LOGO}<div><small class="nw-kick"></small><b class="nw-ht"></b></div></div>
+<div class="nw-in"><div class="nw-head"><span class="nw-ico"></span><div><div class="nw-pill"></div><h3 id="nwH"></h3></div></div><p class="nw-p"></p><ul class="nw-list"></ul>
+<div class="nw-steps"></div><div class="nw-btns"><button type="button" class="lnk nw-skip"></button><button type="button" class="btn pri nw-next"></button></div></div></div></div>`);
 document.body.append(ui);
 const spot=ui.querySelector(".nw-spot"),card=ui.querySelector(".nw-card");let i=-2,busy=false;
 
@@ -40,11 +52,14 @@ function place(){const s=ITEMS[i],vw=innerWidth,vh=innerHeight;const e=s&&target
  else if(e){const r=e.getBoundingClientRect();x=12;y=(r.top+r.bottom)/2>vh/2?12:vh-ch-12}
  card.style.left=Math.max(12,Math.min(vw-cw-12,x))+"px";card.style.top=Math.max(12,Math.min(vh-ch-12,y))+"px"}
 function fill(){const intro=i<0,s=ITEMS[i],n=ITEMS.length;
- ui.querySelector(".nw-pill").textContent=intro?L("Novedades","Novetats"):L(`Novedad ${i+1} de ${n}`,`Novetat ${i+1} de ${n}`);
- ui.querySelector("h3").textContent=intro?L("Qué hay de nuevo","Què hi ha de nou"):L(...s.h);
- ui.querySelector(".nw-p").textContent=intro?L("Te enseñamos los cambios en un minuto.","T'ensenyem els canvis en un minut."):L(...s.p);
- ui.querySelector(".nw-list").innerHTML=intro?ITEMS.map(x=>`<li>${esc(L(...x.h))}</li>`).join(""):"";
- ui.querySelector(".nw-bar i").style.width=intro?"0":((i+1)/n*100)+"%";
+ ui.querySelector(".nw-kick").textContent=L("Ciutat Studio · novedades","Ciutat Studio · novetats");
+ ui.querySelector(".nw-ht").textContent=L("Qué hay de nuevo","Què hi ha de nou");
+ ui.querySelector(".nw-ico").innerHTML=intro?"":IC[s.ic]||"";
+ ui.querySelector(".nw-pill").textContent=intro?"":L(`Novedad ${i+1} de ${n}`,`Novetat ${i+1} de ${n}`);
+ ui.querySelector("h3").textContent=intro?"":L(...s.h);
+ ui.querySelector(".nw-p").textContent=intro?(n>1?L(`Hay ${n} cambios. Te los enseño en un minuto, uno a uno.`,`Hi ha ${n} canvis. Te'ls ensenyo en un minut, un per un.`):L("Hay un cambio nuevo. Te lo enseño en un momento.","Hi ha un canvi nou. Te l'ensenyo en un moment.")):L(...s.p);
+ ui.querySelector(".nw-list").innerHTML=intro?ITEMS.map(x=>`<li><span>${IC[x.ic]||""}</span>${esc(L(...x.h))}</li>`).join(""):"";
+ ui.querySelector(".nw-steps").innerHTML=intro?"":ITEMS.map((_,k)=>`<i class="${k<i?"done":k==i?"on":""}"></i>`).join("");
  ui.querySelector(".nw-skip").textContent=intro?L("Ahora no","Ara no"):i?L("Atrás","Enrere"):L("Saltar","Saltar");
  ui.querySelector(".nw-next").textContent=intro?L("Ver los cambios","Veure els canvis"):i==n-1?L("Terminar","Acabar"):L("Siguiente","Següent")}
 async function go(k){if(busy)return;if(k>=ITEMS.length)return close(true);busy=true;card.classList.add("swap");
