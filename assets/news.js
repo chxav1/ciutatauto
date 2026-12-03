@@ -22,6 +22,8 @@ const ITEMS0=[
 ];
 
 ITEMS0.forEach(x=>x.v=x.v||"2026-12");
+// las novedades de antes ya las ha visto todo el equipo: solo se enseña la última tanda
+ITEMS0.splice(0,ITEMS0.length,...ITEMS0.filter(x=>x.v>="2026-12b"));
 const seenVer=()=>{try{const id=typeof ME!="undefined"&&ME;if(!id)return"";return localStorage.getItem("cs_newv_"+id)||(localStorage.getItem("cs_new_2026-12_"+id)?"2026-12":"")}catch{return""}};
 let ITEMS=ITEMS0;
 const SV=p=>`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;

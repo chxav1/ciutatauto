@@ -3,7 +3,7 @@
 (()=>{
 const L=(es,ca)=>typeof LANG!="undefined"&&LANG=="ca"?ca:es;
 const v=()=>$("subsv");
-let built="",FILE=null,URLV=null,WORDS=[],CUES=[],edited=false,busy=false,GL=[],READY=true,raf=0;
+let built="",FILE=null,URLV=null,WORDS=[],CUES=[],edited=false,busy=false,GL=[],READY=true,raf=0,CUR=null,NAME="",DUR=0,FAKE=-1,svT=0;
 const OPT={cpl:32,lines:2,noDot:true,upper:false};
 try{Object.assign(OPT,JSON.parse(localStorage.getItem("cs_subsopt")||"{}"))}catch{}
 const saveOpt=()=>{try{localStorage.setItem("cs_subsopt",JSON.stringify(OPT))}catch{}};
@@ -21,9 +21,12 @@ function build(){if(built==LANG&&v().firstChild)return;built=LANG;
  <label class="sb-drop" id="sbDrop"><input type="file" id="sbFile" accept="video/*,audio/*" hidden>
   <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
   <b>${L("Arrastra aquí el vídeo o el audio","Arrossega aquí el vídeo o l'àudio")}</b><span>${L("o pulsa para elegirlo · MP4, MOV, MP3, WAV, M4A…","o clica per triar-lo · MP4, MOV, MP3, WAV, M4A…")}</span></label>
+ <div class="sb-hist" id="sbHist"></div>
  <div class="sb-prog hide" id="sbProg"><div class="sb-pl"><b id="sbStep"></b><span id="sbFn"></span></div><div class="sb-bar2"><i id="sbBarI"></i></div></div>
  <div class="sb-res hide" id="sbRes">
-  <div class="sb-left"><div class="sb-vid" id="sbVidW"><video id="sbVid" playsinline controls></video><div class="sb-cap" id="sbCap"></div></div>
+  <div class="sb-left"><div class="sb-vid" id="sbVidW"><div class="sb-pvl"><span>${L("Vista previa","Previsualització")}</span><button type="button" class="lnk" id="sbAddVid">${L("Cambiar vídeo","Canviar vídeo")}</button></div>
+   <div class="sb-frame"><video id="sbVid" playsinline controls></video><div class="sb-nov" id="sbNoVid"><p>${L("Este archivo viene del historial. Añade el vídeo para verlo con los subtítulos.","Aquest fitxer ve de l'historial. Afegeix el vídeo per veure'l amb els subtítols.")}</p><button type="button" class="btn line" id="sbAddVid2">${L("Añadir el vídeo","Afegir el vídeo")}</button></div><div class="sb-cap" id="sbCap"></div></div>
+   <input type="file" id="sbVidFile" accept="video/*,audio/*" hidden></div>
    <div class="sb-opts">
     <div class="sb-set"><div class="sb-setl"><b>${L("Máximo de caracteres por línea","Màxim de caràcters per línia")}</b><span>${L("Cuando se pasa, salta de línea","Quan es passa, salta de línia")}</span></div>
      <div class="sb-num" data-k="cpl" data-min="12" data-max="60"><button type="button" data-d="-1" aria-label="${L("Menos","Menys")}">−</button><output></output><button type="button" data-d="1" aria-label="${L("Más","Més")}">+</button></div></div>
@@ -43,7 +46,7 @@ function syncOpt(){document.querySelectorAll(".sb-num").forEach(n=>n.querySelect
 // ejemplo en vivo de cómo quedan las líneas
 function demo(){const t=CUES[0]?fmt(CUES[0].text):fmt(L("Así se verán los subtítulos en el vídeo con esta configuración","Així es veuran els subtítols al vídeo amb aquesta configuració"));$("sbDemo").textContent=t}
 let rbT=0;function setOpt(k,v){const n=document.querySelector(`.sb-num[data-k="${k}"]`);v=Math.max(+n.dataset.min,Math.min(+n.dataset.max,v));if(v==OPT[k])return;
- if(edited&&WORDS.length&&!confirmRebuild()){syncOpt();return}OPT[k]=v;saveOpt();syncOpt();clearTimeout(rbT);rbT=setTimeout(()=>{if(WORDS.length)rebuild()},120)}
+ if(edited&&WORDS.length&&!confirmRebuild()){syncOpt();return}OPT[k]=v;saveOpt();syncOpt();clearTimeout(rbT);rbT=setTimeout(()=>{if(WORDS.length)rebuildAndSave()},120)}
 async function loadGloss(){try{const j=await (await fetch("/api/subs",{cache:"no-store"})).json();GL=j.words||[];READY=j.ready!==false;$("sbNoKey").classList.toggle("hide",READY);$("sbGlT").value=GL.join("\n");$("sbGlN").textContent=GL.length?GL.length+" "+L("palabras","paraules"):""}catch{}}
 
 function wire(){
@@ -62,13 +65,33 @@ function wire(){
  $("sbNew").onclick=()=>{reset();$("sbFile").click()};
  $("sbDl").onclick=download;
  $("sbCopy").onclick=()=>{navigator.clipboard.writeText(CUES.map(c=>c.text).join(" ").replace(/\s+/g," ").trim()).then(()=>toast(L("Texto copiado","Text copiat")),()=>{})};
- $("sbList").addEventListener("input",e=>{const i=e.target.closest("[data-i]");if(!i)return;CUES[+i.dataset.i].text=e.target.value;edited=true});
- $("sbList").addEventListener("click",e=>{const t=e.target.closest(".sb-t");if(t){const c=CUES[+t.closest("[data-i]").dataset.i];const V=$("sbVid");V.currentTime=c.s+.01;V.play().catch(()=>{});return}
-  const d=e.target.closest(".sb-del");if(d){CUES.splice(+d.closest("[data-i]").dataset.i,1);edited=true;drawList()}});
+ $("sbList").addEventListener("input",e=>{const i=e.target.closest("[data-i]");if(!i)return;CUES[+i.dataset.i].text=e.target.value;edited=true;saveSoon()});
+ $("sbList").addEventListener("click",e=>{const t=e.target.closest(".sb-t");if(t){const c=CUES[+t.closest("[data-i]").dataset.i];const V=$("sbVid");if(FILE){V.currentTime=c.s+.01;V.play().catch(()=>{})}else FAKE=c.s+.01;return}
+  const d=e.target.closest(".sb-del");if(d){CUES.splice(+d.closest("[data-i]").dataset.i,1);edited=true;drawList();saveSoon()}});
+ const pick=()=>$("sbVidFile").click();$("sbAddVid").onclick=pick;$("sbAddVid2").onclick=pick;
+ $("sbVidFile").onchange=e=>{const f=e.target.files[0];e.target.value="";if(!f)return;FILE=f;show()};
+ $("sbHist").addEventListener("keydown",e=>{if(e.key=="Enter"&&e.target.matches("[data-hid]"))e.target.click()});
+ $("sbHist").addEventListener("click",async e=>{const del=e.target.closest(".sb-hdel"),it=e.target.closest("[data-hid]");if(!it)return;
+  if(del){if(!await askConfirm(L("¿Borrar del historial?","Esborrar de l'historial?"),it.dataset.name,L("Borrar","Esborrar")))return;try{await hpost({type:"delete",id:it.dataset.hid});loadHist()}catch(err){toast(err.message)}return}
+  openHist(it.dataset.hid)});
 }
 const confirmRebuild=()=>confirm(L("Al cambiar las líneas se rehacen los subtítulos y se pierden las correcciones que has hecho. ¿Seguir?","En canviar les línies es refan els subtítols i es perden les correccions que has fet. Continuar?"));
-function reset(){FILE=null;WORDS=[];CUES=[];edited=false;if(URLV)URL.revokeObjectURL(URLV);URLV=null;cancelAnimationFrame(raf);
- $("sbRes").classList.add("hide");$("sbProg").classList.add("hide");$("sbDrop").classList.remove("hide")}
+function reset(){FILE=null;WORDS=[];CUES=[];edited=false;CUR=null;NAME="";FAKE=-1;if(URLV)URL.revokeObjectURL(URLV);URLV=null;cancelAnimationFrame(raf);const V=$("sbVid");V.removeAttribute("src");V.load();
+ $("sbRes").classList.add("hide");$("sbProg").classList.add("hide");$("sbDrop").classList.remove("hide");$("sbHist").classList.remove("hide");loadHist()}
+
+// --- historial (3 días, compartido por el equipo) ---
+async function hpost(op){const r=await fetch("/api/subshist",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(op)});const j=await r.json().catch(()=>({error:"Error"}));if(!r.ok)throw new Error(j.error||"Error");return j}
+const ago=t=>{const m=Math.round((Date.now()-t)/6e4);if(m<1)return L("ahora","ara");if(m<60)return L(`hace ${m} min`,`fa ${m} min`);const h=Math.round(m/60);if(h<24)return L(`hace ${h} h`,`fa ${h} h`);const d=Math.round(h/24);return L(`hace ${d} d`,`fa ${d} d`)};
+const left=t=>{const h=Math.max(0,Math.ceil((t+3*864e5-Date.now())/36e5));return h>=24?L(`se borra en ${Math.ceil(h/24)} d`,`s'esborra en ${Math.ceil(h/24)} d`):L(`se borra en ${h} h`,`s'esborra en ${h} h`)};
+const mmss=s=>`${Math.floor(s/60)}:${String(Math.round(s%60)).padStart(2,"0")}`;
+async function loadHist(){try{const j=await (await fetch("/api/subshist",{cache:"no-store"})).json();const it=j.items||[];
+ $("sbHist").innerHTML=it.length?`<div class="sb-hh"><b>${L("Historial","Historial")}</b><span>${L("Se guarda 3 días y luego se borra solo","Es guarda 3 dies i després s'esborra sol")}</span></div><div class="sb-hl">${it.map(x=>{const p=profOf(x.by);
+  return `<div class="sb-hi" data-hid="${esc(x.id)}" data-name="${esc(x.name)}" role="button" tabindex="0"><span class="sb-hic"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="3"/><path d="M10.5 10.2a2.2 2.2 0 1 0 0 3.6M17 10.2a2.2 2.2 0 1 0 0 3.6"/></svg></span>
+  <span class="sb-hn"><b>${esc(x.name)}</b><small>${p?esc(p.name)+" · ":""}${ago(x.at)} · ${mmss(x.dur||0)} · ${x.n} ${L("frases","frases")}</small></span><span class="sb-hleft">${left(x.at)}</span><button type="button" class="sb-hdel" aria-label="${L("Borrar","Esborrar")}">×</button></div>`}).join("")}</div>`:""}catch{}}
+async function openHist(id){try{const r=await fetch("/api/subshist?id="+encodeURIComponent(id),{cache:"no-store"});const j=await r.json();if(!r.ok)throw new Error(j.error);
+ reset();CUR=j.id;NAME=j.name;DUR=j.dur;WORDS=j.words||[];if(j.opt&&j.opt.cpl){OPT.cpl=j.opt.cpl;OPT.lines=j.opt.lines||OPT.lines;syncOpt()}
+ if(j.cues&&j.cues.length){CUES=j.cues;edited=true;drawList();demo()}else rebuild();$("sbDrop").classList.add("hide");$("sbHist").classList.add("hide");show()}catch(e){toast(e.message)}}
+function saveSoon(){if(!CUR)return;clearTimeout(svT);svT=setTimeout(()=>hpost({type:"update",id:CUR,cues:CUES,opt:{cpl:OPT.cpl,lines:OPT.lines}}).catch(()=>{}),900)}
 const step=(t,p)=>{$("sbStep").textContent=t;$("sbBarI").style.width=Math.round(p*100)+"%"};
 
 // --- audio: decodificar, pasar a 16 kHz mono y trocear por silencios (máx. ~2 min por trozo) ---
@@ -88,7 +111,7 @@ function wav(pcm,a,b){const n=b-a,buf=new ArrayBuffer(44+n*2),d=new DataView(buf
 const FN=/^(de|del|dels|la|les|el|els|l'|d'|i|a|al|als|en|amb|per|que|un|una|uns|unes|us|ens|es|se|s'|hi|ho|o|ni|com|si|no|més|molt|tot|seu|seva|aquest|aquesta)$/i;
 const HALLU=/amara\.org|subt[ií]tols? (realitzats|fets)|subtitulad[oa]s? por|www\.|\.com\b/i;
 async function run(file){if(busy)return;if(!READY){toast(L("Falta conectar el servicio de transcripción","Falta connectar el servei de transcripció"));return}
- busy=true;reset();FILE=file;$("sbDrop").classList.add("hide");$("sbProg").classList.remove("hide");$("sbFn").textContent=file.name;
+ busy=true;reset();FILE=file;$("sbDrop").classList.add("hide");$("sbHist").classList.add("hide");$("sbProg").classList.remove("hide");$("sbFn").textContent=file.name;
  try{step(L("Sacando el audio…","Traient l'àudio…"),.04);
   let pcm;try{pcm=await pcmOf(file)}catch{throw new Error(L("No he podido leer el audio de este archivo. Prueba con MP4, MOV o MP3.","No he pogut llegir l'àudio d'aquest fitxer. Prova amb MP4, MOV o MP3."))}
   if(pcm.length<16000*.5)throw new Error(L("El audio es demasiado corto","L'àudio és massa curt"));
@@ -99,7 +122,8 @@ async function run(file){if(busy)return;if(!READY){toast(L("Falta conectar el se
    if(!r.ok)throw new Error(j.error||"Error");words.push(...align(j,off))}
   step(L("Listo","Fet"),1);
   WORDS=words;if(!WORDS.length)throw new Error(L("No he oído a nadie hablar en este archivo.","No he sentit ningú parlant en aquest fitxer."));
-  rebuild();show()}
+  NAME=file.name.replace(/\.[^.]+$/,"");DUR=pcm.length/16000;rebuild();show();
+  try{const j=await hpost({type:"add",name:NAME,by:ME||"",dur:DUR,words:WORDS,cues:CUES,opt:{cpl:OPT.cpl,lines:OPT.lines}});CUR=j.id}catch{}}
  catch(e){toast(e.message);reset()}finally{busy=false}}
 
 // palabras con su puntuación: Whisper da tiempos por palabra (sin puntuación) y el texto por frases (con puntuación)
@@ -115,7 +139,17 @@ function align(j,off){const segs=(j.segments||[]).filter(s=>!(s.ns>.6&&s.t.trim(
  return out}
 
 // agrupar palabras en frases cortas (estilo CapCut)
-function rebuild(){const MAXC=OPT.cpl*OPT.lines-(OPT.lines>1?2:0),MAXD=1.3+1.35*OPT.lines+OPT.cpl/40,cues=[];let cur=null;
+// Whisper a veces repite palabras («de de la Rambla», «i i a vegades»): se quitan las repeticiones seguidas
+const nrm=t=>String(t).toLocaleLowerCase("ca").replace(/[^\p{L}\p{N}'’·]/gu,"");
+function dedupe(ws){const out=[],P=/[.,;:!?…]$/;
+ for(const w of ws){const a=out[out.length-1],n=nrm(w.t);if(!n){if(a)a.t+=w.t.trim();continue}
+  if(a&&!P.test(a.t)&&n==nrm(a.t)&&w.s-a.e<1.2){if(P.test(w.t))a.t=w.t;a.e=Math.max(a.e,w.e);continue}
+  out.push({...w});const L=out.length;
+  // pares repetidos: «de la de la»
+  if(L>=4){const[p1,p2,p3,p4]=out.slice(-4);if(!P.test(p2.t)&&nrm(p1.t)==nrm(p3.t)&&nrm(p2.t)==nrm(p4.t)&&p3.s-p2.e<1.2){p2.t=p4.t;p2.e=p4.e;out.splice(L-2,2)}}}
+ return out}
+function rebuildAndSave(){rebuild();saveSoon()}
+function rebuild(){WORDS=dedupe(WORDS);const MAXC=OPT.cpl*OPT.lines-(OPT.lines>1?2:0),MAXD=1.3+1.35*OPT.lines+OPT.cpl/40,cues=[];let cur=null;
  const end=()=>{if(cur){cues.push(cur);cur=null}};
  for(const w of WORDS){if(cur){const gap=w.s-cur.e,len=wrapN((cur.text+" "+w.t).split(" "),OPT.cpl).length>OPT.lines?1e9:0,prev=cur.text.slice(-1);
    if(gap>.7||len>MAXC||w.e-cur.s>MAXD||(/[.?!…]/.test(prev)&&cur.n>1)||(/[,;:]/.test(prev)&&cur.text.length>MAXC*.55)){
@@ -134,14 +168,15 @@ function lines(x){const w=x.split(/\s+/).filter(Boolean),c=OPT.cpl;if(x.length<=
 function fmt(t){let x=t.trim().replace(/\s+/g," ");if(OPT.noDot)x=x.replace(/[.]+$/,"").replace(/\s*[,;:]$/,"");if(OPT.upper)x=x.toLocaleUpperCase("ca");return lines(x).join("\n")}
 function drawList(){$("sbCount").textContent=CUES.length+" "+L("frases","frases");
  $("sbList").innerHTML=CUES.map((c,i)=>`<div class="sb-row" data-i="${i}"><button type="button" class="sb-t" title="${L("Ir a este momento","Anar a aquest moment")}">${short(c.s)}</button><input type="text" value="${esc(c.text)}" aria-label="${L("Frase","Frase")} ${i+1}"><button type="button" class="sb-del" aria-label="${L("Quitar","Treure")}">×</button></div>`).join("")}
-function show(){$("sbProg").classList.add("hide");$("sbRes").classList.remove("hide");const isV=/^video\//.test(FILE.type)||/\.(mp4|mov|m4v|webm)$/i.test(FILE.name);
- URLV=URL.createObjectURL(FILE);const V=$("sbVid");V.src=URLV;$("sbVidW").classList.toggle("aud",!isV);
- const tick=()=>{const t=V.currentTime,c=CUES.find(c=>t>=c.s&&t<=c.e);$("sbCap").textContent=c?fmt(c.text):"";$("sbCap").classList.toggle("on",!!c);
-  const i=c?CUES.indexOf(c):-1;document.querySelectorAll(".sb-row.now").forEach(r=>{if(+r.dataset.i!=i)r.classList.remove("now")});if(i>=0){const r=$("sbList").querySelector(`[data-i="${i}"]`);if(r&&!r.classList.contains("now")){r.classList.add("now");if(!V.paused)r.scrollIntoView({block:"nearest"})}}
+function show(){$("sbProg").classList.add("hide");$("sbRes").classList.remove("hide");$("sbDrop").classList.add("hide");$("sbHist").classList.add("hide");const V=$("sbVid");
+ const isV=FILE&&(/^video\//.test(FILE.type)||/\.(mp4|mov|m4v|webm)$/i.test(FILE.name));$("sbVidW").classList.toggle("aud",!!FILE&&!isV);$("sbVidW").classList.toggle("novid",!FILE);
+ if(FILE){if(URLV)URL.revokeObjectURL(URLV);URLV=URL.createObjectURL(FILE);V.src=URLV}
+ const tick=()=>{const t=FILE?V.currentTime:FAKE,c=CUES.find(c=>t>=c.s&&t<=c.e);$("sbCap").textContent=c?fmt(c.text):"";$("sbCap").classList.toggle("on",!!c);
+  const i=c?CUES.indexOf(c):-1;document.querySelectorAll(".sb-row.now").forEach(r=>{if(+r.dataset.i!=i)r.classList.remove("now")});if(i>=0){const r=$("sbList").querySelector(`[data-i="${i}"]`);if(r&&!r.classList.contains("now")){r.classList.add("now");if(FILE&&!V.paused)r.scrollIntoView({block:"nearest"})}}
   raf=requestAnimationFrame(tick)};cancelAnimationFrame(raf);tick()}
 function download(){if(!CUES.length)return;const srt=CUES.filter(c=>c.text.trim()).map((c,i)=>`${i+1}\n${ts(c.s)} --> ${ts(c.e)}\n${fmt(c.text)}\n`).join("\n");
- const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["﻿"+srt],{type:"application/x-subrip"}));a.download=(FILE?FILE.name.replace(/\.[^.]+$/,""):"subtitols")+".srt";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+ const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([srt],{type:"application/x-subrip"}));a.download=(NAME||"subtitols")+".srt";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
  toast(L("Subtítulos descargados","Subtítols descarregats"))}
 
-window.onSubsTab=()=>build();
+window.onSubsTab=()=>{build();if(!$("sbDrop").classList.contains("hide"))loadHist()};
 })();
