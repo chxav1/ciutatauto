@@ -1,9 +1,8 @@
-// Panel privado de mensajes en tiempo real. Se abre solo con el enlace secreto (#msg) y solo para el remitente autorizado.
+// Panel privado de mensajes en tiempo real. Se abre escribiendo "msgmsg" en cualquier sitio, solo con el perfil autorizado.
 // Para todos los demás solo corre en segundo plano: publica su presencia y muestra el aviso si el mensaje es para ellos.
 (()=>{
 const L=(es,ca)=>typeof LANG!="undefined"&&LANG=="ca"?ca:es;
 const SENDERS=["xavi"]; // quién puede abrir el panel para enviar (por nombre de perfil)
-const HASH="#msg";      // enlace secreto: .../#msg
 const meId=()=>typeof ME!="undefined"?ME:null;
 const meName=()=>{const p=typeof me=="function"&&me();return p?p.name:""};
 const canSend=()=>SENDERS.includes((meName()||"").trim().toLowerCase());
@@ -49,8 +48,8 @@ function paintPresence(){const el=$("dmWho");if(!el)return;
 function renderLog(){const mine=ITEMS.filter(m=>m.from==meId()).slice(-6).reverse();
  const lbl=m=>m.status=="replied"?L("respondió","ha respost"):m.status=="done"?L("visto ✓","vist ✓"):m.status=="seen"?L("leído","llegit"):L("enviado","enviat");
  $("dmLog").innerHTML=mine.length?mine.map(m=>{const t=profOf(m.to);return `<div class="dm-li"><div class="dm-lh"><b>${esc(t?t.name:"?")}</b><span class="dm-st ${m.status}">${lbl(m)}</span></div><div class="dm-lt">${esc(m.text)}</div>${m.reply?`<div class="dm-rp">↳ ${esc(m.reply)}</div>`:""}</div>`}).join(""):`<p class="dm-empty">${L("Aún no has enviado nada.","Encara no has enviat res.")}</p>`;}
-function openPanel(){if(!canSend())return;$("dmPanel").classList.remove("hide");renderPresence();paintPresence();renderLog();load();setTimeout(()=>$("dmMsg").focus(),50)}
-function closePanel(){$("dmPanel").classList.add("hide");if(location.hash==HASH)history.replaceState(null,"",location.pathname+location.search)}
+function openPanel(){if(!canSend())return;OWNER=meId();$("dmPanel").classList.remove("hide");renderPresence();paintPresence();renderLog();load();setTimeout(()=>$("dmMsg").focus(),50)}
+let OWNER=null;function closePanel(){$("dmPanel").classList.add("hide");OWNER=null}
 
 // ---------- montar la interfaz (inyectada, nada visible en el HTML) ----------
 function build(){
@@ -77,8 +76,16 @@ function build(){
 }
 
 function init(){build();presence();load();
- const check=()=>{if(location.hash==HASH&&canSend())openPanel()};
- addEventListener("hashchange",check);setTimeout(check,400);
+ // escribir "msgmsg" en cualquier sitio abre el panel (solo con el perfil autorizado)
+ let buf="";const SEQ="msgmsg";
+ addEventListener("keydown",e=>{if(e.ctrlKey||e.metaKey||e.altKey||!e.key||e.key.length!==1){return}
+  buf=(buf+e.key.toLowerCase()).slice(-SEQ.length);if(buf!==SEQ)return;buf="";
+  if(!canSend())return;
+  const t=e.target;if(t&&(t.tagName=="INPUT"||t.tagName=="TEXTAREA")&&t.id!="dmMsg"&&t.id!="dmReply"){e.preventDefault();setTimeout(()=>{const v=t.value||"";if(v.toLowerCase().endsWith("msgms"))t.value=v.slice(0,-5)},0)}
+  else if(t&&(t.id=="dmMsg"))return;
+  openPanel()},true);
+ // si cambias de perfil o sales del perfil autorizado, el panel se cierra y deja de funcionar
+ setInterval(()=>{if(OWNER&&(meId()!==OWNER||!canSend()))closePanel()},500);
  document.addEventListener("rt",e=>{const k=e.detail;if(k=="*"||/(^|\/)dm(\.json)?$/.test(k))load()});
  document.addEventListener("visibilitychange",()=>{if(!document.hidden)load()});
  setInterval(()=>{if(!document.hidden)load()},25000);
