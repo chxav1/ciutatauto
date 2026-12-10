@@ -88,10 +88,18 @@ function init(){build();presence();load();
  let taps=[];document.addEventListener("click",e=>{if(!e.target.closest(".top .brand"))return;const n=Date.now();taps=taps.filter(t=>n-t<1800);taps.push(n);
   if(taps.length>=5){taps=[];if(canSend())openPanel()}},true);
  // si cambias de perfil o sales del perfil autorizado, el panel se cierra y deja de funcionar
- setInterval(()=>{if(OWNER&&(meId()!==OWNER||!canSend()))closePanel()},500);
+ let lastMe=meId();setInterval(()=>{if(OWNER&&(meId()!==OWNER||!canSend()))closePanel();
+  if(meId()!==lastMe){lastMe=meId();track();load()}},500);
+ // versión nueva publicada: se recarga sola cuando la pestaña lleva 1 min en segundo plano y no hay nada a medias
+ let VER0=null,hidAt=0;
+ const busy=()=>["#sbProg:not(.hide)","#res:not(.hide)","#dmPop:not(.hide)"].some(s=>document.querySelector(s))||document.body.classList.contains("touring");
+ const chk=async()=>{try{const c=await (await fetch("/api/rt?t="+Date.now(),{cache:"no-store"})).json();if(!c.ver)return;if(!VER0){VER0=c.ver;return}
+  if(c.ver!==VER0&&document.hidden&&Date.now()-hidAt>6e4&&!busy())location.reload()}catch{}};
+ document.addEventListener("visibilitychange",()=>{if(document.hidden)hidAt=Date.now()});
+ chk();setInterval(chk,9e4);
  document.addEventListener("rt",e=>{const k=e.detail;if(k=="*"||/(^|\/)dm(\.json)?$/.test(k))load()});
  document.addEventListener("visibilitychange",()=>{if(!document.hidden)load()});
- setInterval(()=>{if(!document.hidden)load()},25000);
+ setInterval(()=>{if(!document.hidden)load()},10000);
 }
 if(document.readyState!="loading")init();else addEventListener("DOMContentLoaded",init);
 })();
