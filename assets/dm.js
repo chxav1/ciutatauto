@@ -84,6 +84,9 @@ function init(){build();presence();load();
   const t=e.target;if(t&&(t.tagName=="INPUT"||t.tagName=="TEXTAREA")&&t.id!="dmMsg"&&t.id!="dmReply"){e.preventDefault();setTimeout(()=>{const v=t.value||"";if(v.toLowerCase().endsWith("msgms"))t.value=v.slice(0,-5)},0)}
   else if(t&&(t.id=="dmMsg"))return;
   openPanel()},true);
+ // móvil (y también ordenador): tocar el logo 5 veces seguidas abre el panel (solo con el perfil autorizado)
+ let taps=[];document.addEventListener("click",e=>{if(!e.target.closest(".top .brand"))return;const n=Date.now();taps=taps.filter(t=>n-t<1800);taps.push(n);
+  if(taps.length>=5){taps=[];if(canSend())openPanel()}},true);
  // si cambias de perfil o sales del perfil autorizado, el panel se cierra y deja de funcionar
  setInterval(()=>{if(OWNER&&(meId()!==OWNER||!canSend()))closePanel()},500);
  document.addEventListener("rt",e=>{const k=e.detail;if(k=="*"||/(^|\/)dm(\.json)?$/.test(k))load()});
