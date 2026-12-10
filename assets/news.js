@@ -83,7 +83,7 @@ addEventListener("keydown",e=>{if(ui.hidden)return;e.stopImmediatePropagation();
 const _cw=closeWho;closeWho=function(pick){const r=_cw.apply(this,arguments);
  setTimeout(()=>{const s=seenVer()>=VER;
   if(!pick){seen();return}   // perfil recién creado
-  if(!s&&ME&&!document.body.classList.contains("touring")&&q("#who").classList.contains("hide"))open()},1100);return r};
+  if(!s)seen()},1100);return r};   // ya no se abren solas; solo desde «?» → Què hi ha de nou
 
 // botón «?»: tutorial o novedades
 const hb=q("#helpBtn");if(hb){const menu=el(`<div class="tr-menu hide" role="menu"><button type="button" role="menuitem" data-a="t"></button><button type="button" role="menuitem" data-a="n"></button></div>`);document.body.append(menu);
