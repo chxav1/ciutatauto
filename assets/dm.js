@@ -7,7 +7,7 @@ const HASH="#msg";      // enlace secreto: .../#msg
 const meId=()=>typeof ME!="undefined"?ME:null;
 const meName=()=>{const p=typeof me=="function"&&me();return p?p.name:""};
 const canSend=()=>SENDERS.includes((meName()||"").trim().toLowerCase());
-const api=async op=>{const r=await fetch("/api/dm",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(op)});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||"Error");return j};
+const api=async op=>{const r=await fetch("/api/rt",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(op)});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||"Error");return j};
 
 // ---------- presencia (¿quién está y está mirando la pantalla?) ----------
 let CH=null,PRES={},focusT=null; // PRES: id -> {online, focused}
@@ -27,7 +27,7 @@ async function track(){if(!CH)return;try{await CH.track({id:meId(),name:meName()
 
 // ---------- recibir: aviso en pantalla para el destinatario ----------
 let ITEMS=[],shown=new Set(),popId=null;
-async function load(){const id=meId();if(!id)return;try{const j=await (await fetch("/api/dm?me="+encodeURIComponent(id),{cache:"no-store"})).json();ITEMS=j.items||[]}catch{return}
+async function load(){const id=meId();if(!id)return;try{const j=await (await fetch("/api/rt?dm="+encodeURIComponent(id),{cache:"no-store"})).json();ITEMS=j.items||[]}catch{return}
  if(canSend()&&!$("dmPanel").classList.contains("hide"))renderLog();
  const pend=ITEMS.filter(m=>m.to==id&&m.status!="done"&&m.status!="replied");
  if(!popId&&pend.length){const m=pend.find(x=>!shown.has(x.id))||pend[0];openPop(m)}}
