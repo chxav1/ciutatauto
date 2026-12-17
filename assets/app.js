@@ -66,13 +66,25 @@ const ED={laciutatdetarragona:["tarragona","Tarragona",["Reus","Vila-seca","Camb
 const REUS_AREA=["Mont-roig del Camp", "Mont-roig", "Miami Platja", "Vandellòs i l'Hospitalet de l'Infant", "L'Hospitalet de l'Infant", "Vandellòs", "Riudoms", "Riudecanyes", "Riudecols", "Botarell", "Les Borges del Camp", "Alforja", "Almoster", "Castellvell del Camp", "Maspujols", "L'Aleixar", "Vilanova d'Escornalbou", "Montbrió del Camp", "Vinyols i els Arcs", "Colldejou", "Pratdip", "Duesaigües", "L'Argentera", "Vilaplana", "La Selva del Camp", "Prades", "Capafonts", "La Febró", "Arbolí"];
 const ACC_OF_PLACE={"Amposta":"amposta",...Object.fromEntries(REUS_AREA.map(p=>[p,"reus"])),"Reus":"reus","Vila-seca":"vilaseca","La Pineda":"vilaseca","Cambrils":"cambrils","Salou":"salou","Sitges":"garraf","Vilanova i la Geltrú":"garraf","Sant Pere de Ribes":"garraf","Balaguer":"lleida","Tremp":"lleida","La Seu d'Urgell":"lleida"};
 function firstPlace(list,txt){let best=null,bi=1e9;for(const p of list){const m=new RegExp("(^|[^\\p{L}])"+p.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"(?![\\p{L}])","iu").exec(txt);if(m&&m.index<bi){bi=m.index;best=p}}return best}
+// gentilicis: «un jugador reusenc» → Reus
+const DEMONYM=[[/(?<![\p{L}])(reusenc(a|s|ques)?|reusenses?)(?![\p{L}])/iu,"Reus"],[/(?<![\p{L}])(tarragon(í|ina|ins|ines)|tarraconenses?)(?![\p{L}])/iu,"Tarragona"],
+ [/(?<![\p{L}])cambrilenc(a|s|ques)?(?![\p{L}])/iu,"Cambrils"],[/(?<![\p{L}])salouenc(a|s|ques)?(?![\p{L}])/iu,"Salou"],[/(?<![\p{L}])vila-?sec(à|ana|ans|anes)(?![\p{L}])/iu,"Vila-seca"],[/(?<![\p{L}])vallenc(a|s|ques)?(?![\p{L}])/iu,"Valls"]];
+function placeIn(txt){if(!txt)return null;const list=ED.laciutatdetarragona[2];let best=firstPlace(list,txt),bi=best?new RegExp("(^|[^\\p{L}])"+best.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"(?![\\p{L}])","iu").exec(txt).index:1e9;
+ for(const[re,p]of DEMONYM){const m=re.exec(txt);if(m&&m.index<bi){bi=m.index;best=p}}return best}
+// zona de Tarragona: el lugar del titular manda, y ubicación y logo siempre van de acuerdo
+const TGN_ACC=["tarragona","reus","vilaseca","cambrils","salou"];
+function fixPlace(g,title,sub){if(!g||!TGN_ACC.includes(g.acc))return g;
+ const tp=placeIn(title)||(g.loc=="Tarragona"?placeIn(sub):null);if(tp)g.loc=tp;
+ if(ACC_OF_PLACE[g.loc])g.acc=ACC_OF_PLACE[g.loc];else if(tp)g.acc="tarragona";
+ if(g.acc=="reus"&&g.loc!="Reus"&&!REUS_AREA.includes(g.loc))g.loc="Reus";
+ return g}
 function guess(path,title,sub){const seg=path.replace(/^\/(es|ca)\//,"/").split("/").filter(Boolean),root=seg[0]||"",subsec=seg.length>2?seg[1]:"";
  if(GEN[root])return {acc:"general",loc:GEN[root]};
  const ed=ED[root];if(!ed)return {acc:"general",loc:firstPlace(["Tarragona","Reus","Barcelona","Lleida","Girona","Andorra"],title+" "+sub)||"Catalunya"};
  if(root=="laciutatdelleida"&&/pirineus|seu|tremp/.test(subsec))return {acc:"lleida",loc:{"la-seu-durgell":"La Seu d'Urgell",tremp:"Tremp"}[subsec]||"Pirineus"};
  const loc=firstPlace(ed[2],title)||firstPlace(ed[2],sub)||ed[1];let acc=ACC_OF_PLACE[loc]||ed[0];
  if(root=="laciutatdelpenedesgarraf"&&/garraf|sitges|vilanova|ribes/.test(subsec))acc="garraf";
- return {acc,loc}}
+ return fixPlace({acc,loc},title,sub)}
 
 // 1) servidor propio (/api/article). 2) si no existe (hosting estático), lectura directa vía proxy público.
 const PAGE=[u=>fetch("https://r.jina.ai/"+u,{headers:{"X-Respond-With":"html"}}),u=>fetch("https://api.allorigins.win/raw?url="+encodeURIComponent(u))];
@@ -88,7 +100,7 @@ async function getArticle(u){let url;try{url=new URL(u)}catch{throw new Error("E
  const img=m("og:image")||m("twitter:image")||d.querySelector('link[rel="image_src"]')?.href||[...d.querySelectorAll("article img,main img,figure img")].map(i=>i.getAttribute("data-src")||i.getAttribute("src")).find(s=>s&&/\/uploads\//.test(s))||"";let image="";if(img)try{image=await toDataURL(await viaProxy(new URL(img,url).href,true))}catch(e){}
  return {title,sub,image,url:url.href,path:url.pathname}}
 const tag=s=>"#"+s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]/g,"");
-function copyText(){$("copy").value=`ℹ️  ${$("title").value.trim()}\n\n👉  ${data.sub}\n\n⚫ Continua llegint a l'enllaç de la nostra biografia\n\n📍${tag($("loc").value)} #noticiesCatalunya`}
+function copyText(){$("copy").value=`ℹ️  ${$("title").value.trim()}\n\n👉  ${data.sub}\n\n⚫ Continua llegint a l'enllaç de la nostra biografia\n\n📍${tag($("loc").value)} ${curAcc()=="andorra"?"#noticiesAndorra":"#noticiesCatalunya"}`}
 async function draw(){if(!photo)return;await document.fonts.load(F(40));const st=$("mode").value=="story";
  $("wpost").classList.toggle("hide",st);if(!st)await render("post",$("cpost"));await render("story",$("cstory"));copyText();
  $("res").classList.remove("hide");$("empty").classList.add("hide")}
@@ -168,7 +180,7 @@ function autoOf(x){const path=new URL(x.link).pathname;let g=guess(path,x.title,
  const top=x.cats[0]||"";if(/^(Catalunya|Espanya|Món)$/.test(top))g={acc:"general",loc:top};
  else{const sub=x.cats.find((c,i)=>i>0&&!NOTPLACE.test(c));if(sub&&/^La Ciutat/.test(top)){g.loc=sub;if(SUBACC[sub])g.acc=SUBACC[sub]}}
  if(g.acc=="tarragona"&&x.cats.includes("Baix Camp"))g.acc="reus";
- if(g.acc=="general"&&!/^(Catalunya|Espanya|Món)$/.test(top)){const ed=x.cats.find(c=>EDN[c]);if(ed){g.acc=EDN[ed];g.loc=(ACC.find(a=>a[0]==g.acc)||[])[1]||g.loc}}return g}
+ if(g.acc=="general"&&!/^(Catalunya|Espanya|Món)$/.test(top)){const ed=x.cats.find(c=>EDN[c]);if(ed){g.acc=EDN[ed];g.loc=(ACC.find(a=>a[0]==g.acc)||[])[1]||g.loc}}return fixPlace(g,x.title,x.sub)}
 const EDN={"La Ciutat de Tarragona":"tarragona","La Ciutat de Barcelona":"barcelona","La Ciutat de Lleida":"lleida","La Ciutat de Girona":"girona","La Ciutat del Penedès-Garraf":"penedes","La Ciutat de les Terres de l'Ebre":"ebre","La Ciutat de Catalunya Central":"catalunyacentral","La Ciutat d'Andorra":"andorra"};
 // nombre corto de la cuenta para la lista (p. ej. L'Hospitalet -> Barcelona)
 const EDLBL={laciutatdetarragona:"Tarragona",laciutatdebarcelona:"Barcelona",laciutatdelleida:"Lleida",laciutatdegirona:"Girona",laciutatdelpenedesgarraf:"Penedès-Garraf","laciutat-terres-de-lebre":"Terres de l'Ebre","laciutat-de-catalunya-central":"Catalunya Central",laciutatandorra:"Andorra",catalunya:"Catalunya",espanya:"Espanya",mon:"Món",politica:"Política",cultura:"Cultura",entrevistes:"Entrevistes",opinio:"Opinió"};
